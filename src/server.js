@@ -1,0 +1,108 @@
+import Fastify from 'fastify';
+import formbody from '@fastify/formbody';
+import websocket from '@fastify/websocket';
+import twilio from 'twilio';
+import { config, knowledge } from './config.js';
+import { welcomeGreeting } from './prompt.js';
+import { aiLegTwiml, dialTwiml, whisperTwiml, hangupTwiml, takePendingAction } from './actions.js';
+import { handleRelaySocket } from './relay.js';
+import { notify } from './notify.js';
+
+const twilioClient = config.twilioAccountSid && config.twilioAuthToken
+  ? twilio(config.twilioAccountSid, config.twilioAuthToken) : null;
+
+// Optional: map a forwarded-from number to a club (for a club that gets its own line later).
+// Format: FORWARDED_FROM_CLUBS="+16015550101=laurel,+16015550102=ellisville"
+const forwardedMap = Object.fromEntries((process.env.FORWARDED_FROM_CLUBS || '')
+  .split(',').map((p) => p.split('=').map((x) => x.trim())).filter(([n, c]) => n && knowledge.clubs[c]));
+
+export function buildServer({ llm } = {}) {
+  const app = Fastify({ logger: { level: process.env.LOG_LEVEL || 'info' } });
+  app.register(formbody);
+  app.register(websocket);
+
+  const twiml = (reply, xml) => reply.type('text/xml').send(xml);
+
+  // Reject requests that are not signed by Twilio.
+  app.addHook('preHandler', async (req, reply) => {
+    if (!config.validateTwilioSignature || !req.url.startsWith('/voice/')) return;
+    const sig = req.headers['x-twilio-signature'];
+    const ok = sig && twilio.validateRequest(config.twilioAuthToken, sig, config.publicBaseUrl + req.url, req.body || {});
+    if (!ok) return reply.code(403).send('bad signature');
+  });
+
+  app.get('/health', async () => ({ ok: true, model: config.model, clubs: Object.keys(knowledge.clubs).length }));
+
+  // Twilio number's "A call comes in" webhook.
+  app.post('/voice/incoming', async (req, reply) => {
+    const b = req.body || {};
+    const clubId = forwardedMap[b.ForwardedFrom] || forwardedMap[b.To] || '';
+    return twiml(reply, aiLegTwiml({ clubId, greeting: welcomeGreeting() }));
+  });
+
+  // Back into the AI (after a transfer nobody answered).
+  app.post('/voice/ai', async (req, reply) => {
+    const { mode = '', clubId = '' } = req.query;
+    return twiml(reply, aiLegTwiml({ clubId, mode, greeting: welcomeGreeting({ mode }) }));
+  });
+
+  // ConversationRelay session ended. Decide what happens next.
+  app.post('/voice/after-ai', async (req, reply) => {
+    const b = req.body || {};
+    const action = takePendingAction(b.CallSid);
+    if (action?.type === 'transfer') {
+      return twiml(reply, dialTwiml({ callSid: b.CallSid, clubId: action.clubId, i: 0, reason: action.reason }));
+    }
+    if (!action && b.SessionStatus && b.SessionStatus !== 'ended' && b.SessionStatus !== 'completed') {
+      req.log.error({ status: b.SessionStatus, err: b.ErrorMessage }, 'relay session failed');
+      const r = new twilio.twiml.VoiceResponse();
+      r.say('Sorry, our phone assistant is having trouble. Please call back during staffed hours or visit f d gyms dot com.');
+      r.hangup();
+      return twiml(reply, r.toString());
+    }
+    return twiml(reply, hangupTwiml());
+  });
+
+  app.post('/voice/dial-next', async (req, reply) => {
+    const { clubId, i, reason } = req.query;
+    const status = req.body?.DialCallStatus;
+    if (status === 'completed' || status === 'answered') return twiml(reply, hangupTwiml());
+    return twiml(reply, dialTwiml({ callSid: req.body?.CallSid, clubId, i: Number(i), reason }));
+  });
+
+  app.post('/voice/whisper', async (req, reply) => twiml(reply, whisperTwiml(req.query)));
+
+  app.post('/voice/recording-status', async (req, reply) => {
+    const b = req.body || {};
+    if (b.RecordingStatus === 'completed') {
+      await notify({ type: 'recording', callSid: b.CallSid, recordingUrl: b.RecordingUrl, seconds: Number(b.RecordingDuration) });
+    }
+    return reply.code(204).send();
+  });
+
+  app.register(async (scope) => {
+    scope.get('/relay', { websocket: true }, (socket) => handleRelaySocket(socket, {
+      llm,
+      onSetup: (callSid) => startRecording(callSid, app.log),
+    }));
+  });
+
+  return app;
+}
+
+async function startRecording(callSid, log) {
+  if (!config.recordCalls || !twilioClient || !callSid) return;
+  try {
+    await twilioClient.calls(callSid).recordings.create({
+      recordingStatusCallback: `${config.publicBaseUrl}/voice/recording-status`,
+      recordingStatusCallbackEvent: ['completed'],
+    });
+  } catch (err) {
+    log.error({ err: err.message }, 'could not start recording');
+  }
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) {
+  const app = buildServer();
+  app.listen({ port: config.port, host: '0.0.0.0' });
+}

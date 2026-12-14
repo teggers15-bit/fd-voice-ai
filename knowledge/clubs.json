@@ -1,0 +1,92 @@
+{
+  "_source": "Club directory from 'Management Procedures Manual - 2026 Working Revision' (Drive 1b7dZ1_5v98QdF1otmd77Ib6GKO1KJG0kk76D2hfP0go, Oct 23 2026). The manual marks extensions and Wiggins as NEEDS REVIEW. Staffed hours: confirm against fdgyms.com before go-live.",
+  "_transferContacts": "TODO(Paul): fill transferNumbers per club in E.164 (+16015551234). Tried in order. Leave empty to take a message instead.",
+  "timezone": "America/Chicago",
+  "mainLine": "+16013453344",
+  "clubs": {
+    "ellisville": {
+      "name": "Ellisville",
+      "address": "121 West Ivy Street, Ellisville, MS 39437",
+      "extension": "2",
+      "staffedHours": { "mon": ["09:00", "19:00"], "tue": ["09:00", "19:00"], "wed": ["09:00", "19:00"], "thu": ["09:00", "19:00"], "fri": ["10:00", "14:00"] },
+      "staffedHoursText": "Monday through Thursday 9 AM to 7 PM, Friday 10 AM to 2 PM",
+      "entry": "Fitness Depot Gym app (white background)",
+      "classes": false,
+      "childcare": false,
+      "transferNumbers": [],
+      "notes": []
+    },
+    "laurel": {
+      "name": "Laurel",
+      "address": "2112 Sandy Lane, Laurel, MS 39443",
+      "extension": "4",
+      "staffedHours": { "mon": ["06:00", "21:00"], "tue": ["06:00", "21:00"], "wed": ["06:00", "21:00"], "thu": ["06:00", "21:00"], "fri": ["08:00", "17:00"], "sat": ["08:00", "14:00"], "sun": ["13:00", "17:00"] },
+      "staffedHoursText": "Monday through Thursday 6 AM to 9 PM, Friday 8 AM to 5 PM, Saturday 8 AM to 2 PM, Sunday 1 to 5 PM",
+      "entry": "Fitness Depot Gym app (white background)",
+      "classes": false,
+      "childcare": false,
+      "transferNumbers": [],
+      "notes": []
+    },
+    "wiggins": {
+      "name": "Wiggins",
+      "address": "1131 W Central Ave., Wiggins, MS 39577",
+      "extension": "7",
+      "staffedHours": { "mon": ["06:00", "21:00"], "tue": ["06:00", "21:00"], "wed": ["06:00", "21:00"], "thu": ["06:00", "21:00"], "fri": ["08:00", "17:00"], "sat": ["08:00", "14:00"], "sun": ["13:00", "17:00"] },
+      "staffedHoursText": "Monday through Thursday 6 AM to 9 PM, Friday 8 AM to 5 PM, Saturday 8 AM to 2 PM, Sunday 1 to 5 PM",
+      "entry": "Fitness Depot Gym app (white background)",
+      "classes": false,
+      "childcare": false,
+      "transferNumbers": [],
+      "notes": ["GAP: Miranda's July FAQ says Wiggins Friday is 6 AM to 5 PM; the Oct manual says 8 AM to 5 PM. Using the manual. Confirm."]
+    },
+    "picayune": {
+      "name": "Picayune",
+      "address": "416 Memorial Blvd., Picayune, MS 39466",
+      "extension": "5",
+      "staffedHours": { "mon": ["08:00", "19:00"], "tue": ["08:00", "19:00"], "wed": ["08:00", "19:00"], "thu": ["08:00", "19:00"], "fri": ["08:00", "17:00"] },
+      "staffedHoursText": "Monday through Thursday 8 AM to 7 PM, Friday 8 AM to 5 PM",
+      "entry": "GAP: July FAQ said the old Fitness Depot app with barcode; Picayune has since moved to TrainOn. Confirm.",
+      "classes": true,
+      "childcare": true,
+      "transferNumbers": [],
+      "notes": []
+    },
+    "columbia": {
+      "name": "Columbia",
+      "address": "805 Hwy 98 Bypass, Columbia, MS 39429",
+      "extension": "1",
+      "staffedHours": { "mon": ["08:00", "19:00"], "tue": ["08:00", "19:00"], "wed": ["08:00", "19:00"], "thu": ["08:00", "19:00"], "fri": ["08:00", "17:00"] },
+      "staffedHoursText": "Monday through Thursday 8 AM to 7 PM, Friday 8 AM to 5 PM",
+      "entry": "Old Fitness Depot app, scan barcode (per July FAQ; confirm)",
+      "classes": false,
+      "childcare": true,
+      "transferNumbers": [],
+      "notes": []
+    },
+    "meridian": {
+      "name": "Meridian",
+      "address": "1396 Bonita Lakes Circle, Meridian, MS 39301",
+      "extension": "3",
+      "staffedHours": { "mon": ["08:00", "19:00"], "tue": ["08:00", "19:00"], "wed": ["08:00", "19:00"], "thu": ["08:00", "19:00"], "fri": ["08:00", "17:00"] },
+      "staffedHoursText": "Monday through Thursday 8 AM to 7 PM, Friday 8 AM to 5 PM",
+      "entry": "Fingerprint (per July FAQ; online joiners come in once to set it up)",
+      "classes": false,
+      "childcare": false,
+      "transferNumbers": [],
+      "notes": []
+    },
+    "mccomb": {
+      "name": "McComb",
+      "address": "1446 Delaware Ave., McComb, MS 39648",
+      "extension": "6",
+      "staffedHours": { "mon": ["08:00", "20:00"], "tue": ["08:00", "20:00"], "wed": ["08:00", "20:00"], "thu": ["08:00", "20:00"], "fri": ["08:00", "17:00"] },
+      "staffedHoursText": "Monday through Thursday 8 AM to 8 PM, Friday 8 AM to 5 PM",
+      "entry": "Fingerprint (per July FAQ; online joiners come in once to set it up)",
+      "classes": true,
+      "childcare": true,
+      "transferNumbers": [],
+      "notes": []
+    }
+  }
+}

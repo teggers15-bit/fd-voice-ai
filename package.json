@@ -1,0 +1,23 @@
+{
+  "name": "fd-voice-ai",
+  "version": "0.1.0",
+  "private": true,
+  "description": "AI phone answering for Fitness Depot club lines (Twilio ConversationRelay + Claude)",
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.20.0",
+    "@fastify/formbody": "^8.0.0",
+    "@fastify/websocket": "^11.0.0",
+    "fastify": "^5.0.0",
+    "twilio": "^5.0.0"
+  },
+  "devDependencies": {
+    "ws": "^8.18.0"
+  }
+}

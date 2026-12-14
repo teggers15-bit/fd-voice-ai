@@ -1,0 +1,40 @@
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import path from 'node:path';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const bool = (v, d = false) => (v === undefined || v === '' ? d : /^(1|true|yes|on)$/i.test(v));
+
+export const config = {
+  port: Number(process.env.PORT || 8080),
+  // Public https URL of this server, no trailing slash (e.g. https://fd-voice.example.com)
+  publicBaseUrl: (process.env.PUBLIC_BASE_URL || 'http://localhost:8080').replace(/\/$/, ''),
+  twilioAccountSid: process.env.TWILIO_ACCOUNT_SID || '',
+  twilioAuthToken: process.env.TWILIO_AUTH_TOKEN || '',
+  validateTwilioSignature: bool(process.env.VALIDATE_TWILIO_SIGNATURE, true),
+  model: process.env.CLAUDE_MODEL || 'claude-opus-5-5',
+  effort: process.env.CLAUDE_EFFORT || 'low',
+  // ElevenLabs voice id for ConversationRelay. Blank = Twilio's default ElevenLabs voice.
+  voice: process.env.TTS_VOICE || '',
+  recordCalls: bool(process.env.RECORD_CALLS, true),
+  quotePrices: bool(process.env.QUOTE_PRICES, false),
+  // n8n (or any) webhook that receives messages, tour requests, voicemails and call summaries.
+  notifyWebhookUrl: process.env.NOTIFY_WEBHOOK_URL || '',
+  logDir: process.env.LOG_DIR || path.join(root, 'logs'),
+  mockLlm: bool(process.env.MOCK_LLM, false),
+  knowledgeDir: process.env.KNOWLEDGE_DIR || path.join(root, 'knowledge'),
+};
+
+export function loadKnowledge(dir = config.knowledgeDir) {
+  const clubsFile = JSON.parse(readFileSync(path.join(dir, 'clubs.json'), 'utf8'));
+  const answers = readFileSync(path.join(dir, 'fd-answers.md'), 'utf8');
+  const prices = readFileSync(path.join(dir, 'prices.md'), 'utf8');
+  return { ...clubsFile, answers, prices };
+}
+
+export const knowledge = loadKnowledge();
+
+// Map a keypad digit (the old phone menu extensions) to a club id.
+export function clubByExtension(digit) {
+  return Object.entries(knowledge.clubs).find(([, c]) => c.extension === String(digit))?.[0] ?? null;
+}
