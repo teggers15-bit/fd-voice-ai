@@ -5,6 +5,8 @@ import { config, knowledge } from './config.js';
 import { isStaffed } from './hours.js';
 import { staticSystemPrompt, dynamicContext, tools } from './prompt.js';
 import { notify } from './notify.js';
+import { websiteSnapshot } from './website.js';
+import { sendSms, smsReady, linkText } from './sms.js';
 
 let sharedClient;
 function client() {
@@ -13,6 +15,13 @@ function client() {
 }
 
 const STATIC_PROMPT = staticSystemPrompt();
+// The live website copy changes only when it is refreshed, so it caches between refreshes.
+function websiteBlock() {
+  const w = websiteSnapshot();
+  if (!w.text) return '## fdgyms.com\nThe website copy is not available right now. Answer only from the information above.';
+  return `## fdgyms.com pages (live copy, read ${w.fetchedAt.toISOString().slice(0, 16)} UTC)\nThis is Fitness Depot's own public website. Use it for amenities, current specials, membership prices and club details. Desk hours for the staffed-now logic come from the Clubs section above; if a page shows different desk hours, say the hours from the Clubs section and suggest checking the club's page. On the club pages, when two joining fees appear back to back (for example "$50 JOINING FEE" then "$20 JOINING FEE"), the first is the regular price shown crossed out and the second is the current special price; quote the special.\n\n${w.text}`;
+}
+
 const VALID_TOOLS = new Set(tools.map((t) => t.name));
 
 export class Conversation {
@@ -24,6 +33,7 @@ export class Conversation {
     this.transcript = [];
     this.system = [
       { type: 'text', text: STATIC_PROMPT, cache_control: { type: 'ephemeral' } },
+      { type: 'text', text: websiteBlock(), cache_control: { type: 'ephemeral' } },
       { type: 'text', text: dynamicContext({ callerNumber, presetClubId }) + (mode === 'transfer_failed'
         ? '\nThe caller just tried to reach a team member and nobody picked up. You already apologized and asked for their name. Take a message.'
         : '') },
@@ -125,6 +135,19 @@ export class Conversation {
       await notify({ type: input.kind, callSid: this.callSid, callerId: this.callerNumber, ...input,
         clubName: knowledge.clubs[input.club_id]?.name ?? 'Unknown club' });
       return { result: 'Saved. The team will get it.' };
+    }
+
+    if (block.name === 'send_text') {
+      if (!smsReady()) return { result: 'unavailable: texting is not turned on yet. Give the website out loud instead.' };
+      if (!this.callerNumber || !/^\+1\d{10}$/.test(this.callerNumber)) return { result: 'unavailable: no textable caller number. Give the website out loud.' };
+      const body = linkText(input.kind, input.club_id);
+      try {
+        const sid = await sendSms(this.callerNumber, body);
+        await notify({ type: 'text_sent', callSid: this.callSid, callerId: this.callerNumber, kind: input.kind, club_id: input.club_id, sid });
+        return { result: 'Sent.' };
+      } catch (err) {
+        return { result: `unavailable: the text did not go through (${err.message}). Give the website out loud.` };
+      }
     }
 
     if (block.name === 'end_call') {

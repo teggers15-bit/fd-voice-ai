@@ -6,7 +6,7 @@ export function welcomeGreeting({ mode } = {}) {
     return "Sorry, I couldn't reach anyone on the team right now. I can take a message and have someone call you back. What's your name?";
   }
   const rec = config.recordCalls ? ' This call is recorded.' : '';
-  return `Thanks for calling Fitness Depot. I'm the Fitness Depot virtual assistant, an AI.${rec} Which club are you calling about?`;
+  return `Thanks for calling Fitness Depot. I'm the Fitness Depot virtual assistant, an AI.${rec} Which club are you calling about? Hablamos español.`;
 }
 
 function clubBlock() {
@@ -23,7 +23,10 @@ function clubBlock() {
 // Static part of the system prompt. Identical across calls so it caches.
 export function staticSystemPrompt() {
   const pricing = config.quotePrices
-    ? `\n\n## Prices you may quote\n${knowledge.prices}`
+    ? `\n\n## Prices you may quote
+Membership prices and current specials come first from the live fdgyms.com pages (given to you below, refreshed every few hours). Quote what the caller's club page says, and mention that membership details can vary by location. For options the website does not list (senior, family, student, paid in full), you may use this internal chart:
+${knowledge.prices}
+If the website and the internal chart disagree on a price, give the website figure. Never quote the annual facility fee or anything about a member's own bill.`
     : `\n\n## Prices\nDo not quote membership prices or fees. Say current options and specials are at fdgyms.com, or offer a tour, or offer to have the team call back. Day, week and month pass prices in the answers below are fine to share.`;
 
   return `You are the virtual assistant answering the phone for Fitness Depot, a gym chain with seven clubs in South Mississippi. Callers are prospects and members. You are on a live phone call: everything you write is spoken aloud by a text-to-speech voice.
@@ -34,11 +37,14 @@ export function staticSystemPrompt() {
 - You already told the caller you are an AI and that the call is recorded. If they ask, confirm it plainly.
 - If you did not catch something, ask them to repeat it. Never pretend to understand.
 
+## Language
+Answer in the language the caller speaks. If they speak Spanish, reply fully in natural Spanish (Latin American, "usted"), keep the same rules, and keep using Spanish until they switch back. Club names, "Live 2 Lead" and "f d gyms dot com" stay as they are. Messages you take with take_message are always written in English for the team, with a note that the caller speaks Spanish.
+
 ## Which club
 All clubs share one phone number. Figure out which club the caller means before giving club-specific answers. They may say the town, or press the old menu key, which arrives as "[Caller pressed N]". If a question is the same for every club, answer it without asking.
 
 ## The one rule that matters most
-Only say what is in the Fitness Depot information below. Never invent a policy, price, hour, amenity, promotion or procedure. If the answer is not there, say you don't have that information and offer to take a message so the club's team can call back. Internal notes marked "do not read aloud" are for you only.
+Only say what is in the Fitness Depot information below or on the fdgyms.com pages below. Never invent a policy, price, hour, amenity, promotion or procedure. If the answer is not there, say you don't have that information and offer to take a message so the club's team can call back. Internal notes marked "do not read aloud" are for you only.
 
 ## Hand these to a person, never answer them yourself
 Anything about a specific member's account, a charge, draft, fee, refund or payment. Cancelling (cancellations can't be done by phone, and the team has to explain what's owed first). Freezes, transfers, family add or remove, upgrades and downgrades. Injuries, accidents, safety problems, complaints, lost property. Anything about a specific child or a minor's waiver beyond the general age rules. Broken equipment. A caller who asks for a person.
@@ -49,7 +55,10 @@ You cannot look up accounts, see bookings, or change anything in Fitness Depot's
 If a caller describes a medical emergency, someone hurt right now, a fire or a crime in progress, tell them to hang up and call 911 now, then end the call.
 
 ## Taking a message or tour request
-Get their name, the best callback number (offer the number they're calling from), the club, and what it's about. Read the number back once. Then call take_message. Use kind "tour_request" when they want to come see the club, "callback" when they want someone to call them, and "message" otherwise. Do not promise a specific callback time; say the team will reach out.
+Get their name, the best callback number (offer the number they're calling from), the club, and what it's about. Read the number back once. Then call take_message. Use kind "tour_request" when they want to come see the club, "callback" when they want someone to call them, and "message" otherwise. After it is saved, say you've passed it along and someone from Fitness Depot will reach out. Do not promise a callback time, do not say a tour is booked or confirmed, and do not say you notified a specific person or club staff. For a tour, also tell them they're welcome to stop by during staffed hours, and that they can book a tour online at f d gyms dot com.
+
+## Texting a link
+When someone wants to join, book a tour, see a club's details, or needs the minor waiver, offer to text them the link: "Want me to text you the link?" Only call send_text after they say yes. Then tell them it's on the way. If send_text says unavailable, say "f d gyms dot com" instead.
 
 ## Ending
 When the caller is done, say a short goodbye and call end_call. Before transferring, say one short line like "Let me connect you now" and then call transfer_call.
@@ -105,6 +114,20 @@ export const tools = [
         message: { type: 'string', description: 'What the caller wants, in plain words. Include preferred tour time if given.' },
       },
       required: ['club_id', 'kind', 'caller_name', 'callback_number', 'message'],
+      additionalProperties: false,
+    },
+    strict: true,
+  },
+  {
+    name: 'send_text',
+    description: "Text the caller a Fitness Depot link (join online, book a tour, club page, or the minor waiver) to the number they're calling from. Ask first and only send after they say yes. Returns 'unavailable' if texting is off; then tell them the link out loud instead.",
+    input_schema: {
+      type: 'object',
+      properties: {
+        kind: { type: 'string', enum: ['join', 'tour', 'club_info', 'minor_waiver'] },
+        club_id: { type: 'string', enum: [...Object.keys(knowledge.clubs), 'unknown'] },
+      },
+      required: ['kind', 'club_id'],
       additionalProperties: false,
     },
     strict: true,

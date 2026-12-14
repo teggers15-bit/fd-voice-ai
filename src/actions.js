@@ -25,6 +25,8 @@ export function aiLegTwiml({ clubId = '', mode = '', greeting }) {
     welcomeGreeting: greeting,
     welcomeGreetingInterruptible: 'speech',
     language: 'en-US',
+    // Detect English or Spanish on every caller turn (Deepgram multilingual).
+    transcriptionLanguage: 'multi',
     ttsProvider: 'ElevenLabs',
     transcriptionProvider: 'Deepgram',
     interruptible: 'any',
@@ -32,6 +34,7 @@ export function aiLegTwiml({ clubId = '', mode = '', greeting }) {
   };
   if (config.voice) attrs.voice = config.voice;
   const cr = connect.conversationRelay(attrs);
+  cr.language({ code: 'es-US', ttsProvider: 'ElevenLabs', transcriptionProvider: 'Deepgram', ...(config.voice ? { voice: config.voice } : {}) });
   cr.parameter({ name: 'clubId', value: clubId });
   cr.parameter({ name: 'mode', value: mode });
   return r.toString();

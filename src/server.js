@@ -7,6 +7,7 @@ import { welcomeGreeting } from './prompt.js';
 import { aiLegTwiml, dialTwiml, whisperTwiml, hangupTwiml, takePendingAction } from './actions.js';
 import { handleRelaySocket } from './relay.js';
 import { notify } from './notify.js';
+import { startWebsiteRefresh, websiteSnapshot } from './website.js';
 
 const twilioClient = config.twilioAccountSid && config.twilioAuthToken
   ? twilio(config.twilioAccountSid, config.twilioAuthToken) : null;
@@ -31,7 +32,12 @@ export function buildServer({ llm } = {}) {
     if (!ok) return reply.code(403).send('bad signature');
   });
 
-  app.get('/health', async () => ({ ok: true, model: config.model, clubs: Object.keys(knowledge.clubs).length }));
+  app.get('/health', async () => {
+    const w = websiteSnapshot();
+    return { ok: true, model: config.model, clubs: Object.keys(knowledge.clubs).length,
+      website: w.fetchedAt ? { readAt: w.fetchedAt.toISOString(), chars: w.text.length } : 'not read yet',
+      texting: config.smsEnabled ? 'on' : 'off', quotePrices: config.quotePrices };
+  });
 
   // Twilio number's "A call comes in" webhook.
   app.post('/voice/incoming', async (req, reply) => {
@@ -104,5 +110,6 @@ async function startRecording(callSid, log) {
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const app = buildServer();
+  startWebsiteRefresh();
   app.listen({ port: config.port, host: '0.0.0.0' });
 }

@@ -18,6 +18,7 @@ export function handleRelaySocket(socket, { llm, onSetup } = {}) {
   const maxTimer = setTimeout(() => runTurn('[The call has gone on a long time. Wrap up politely, offer to take a message if needed, and end the call.]'), MAX_CALL_MS);
 
   const send = (obj) => { if (socket.readyState === 1) socket.send(JSON.stringify(obj)); };
+  let lang = 'en-US'; // follows the language detected on the caller's last turn
 
   function armIdle() {
     clearTimeout(idleTimer);
@@ -47,11 +48,11 @@ export function handleRelaySocket(socket, { llm, onSetup } = {}) {
         onText: (delta) => {
           if (ac.signal.aborted || !delta) return;
           sentAny = true;
-          send({ type: 'text', token: delta, last: false });
+          send({ type: 'text', token: delta, last: false, lang });
         },
       });
       if (interrupted || ac.signal.aborted) return;
-      if (sentAny) send({ type: 'text', token: '', last: true });
+      if (sentAny) send({ type: 'text', token: '', last: true, lang });
       if (action) {
         ended = true;
         setPendingAction(callSid, action);
@@ -89,6 +90,10 @@ export function handleRelaySocket(socket, { llm, onSetup } = {}) {
       case 'prompt':
         if (msg.last === false) return; // partial transcript
         idleStrikes = 0;
+        if (typeof msg.lang === 'string') {
+          if (msg.lang.toLowerCase().startsWith('es')) lang = 'es-US';
+          else if (msg.lang.toLowerCase().startsWith('en')) lang = 'en-US';
+        }
         runTurn(msg.voicePrompt);
         break;
       case 'dtmf': {

@@ -66,12 +66,14 @@ test('incoming call returns ConversationRelay TwiML with AI + recording disclosu
   assert.match(xml, /<Connect action="https:\/\/voice.example.com\/voice\/after-ai">/);
 });
 
-test('system prompt carries FD facts and no prices by default', () => {
+test('system prompt carries FD facts, prices and the website-first rule', () => {
   const p = staticSystemPrompt();
   assert.match(p, /Children under 10 are not allowed/);
   assert.match(p, /2112 Sandy Lane/);
-  assert.match(p, /Do not quote membership prices/);
-  assert.doesNotMatch(p, /\$20 every two weeks/);
+  assert.match(p, /\$20 every two weeks/);
+  assert.match(p, /give the website figure/);
+  assert.match(p, /Answer in the language the caller speaks/);
+  assert.match(p, /do not say you notified a specific person/);
 });
 
 test('staffed-hours check uses club hours', () => {
@@ -172,4 +174,30 @@ test('caller interrupts: partial reply kept, turns stay in order', async () => {
   assert.equal(roles, 'user,assistant,user');
   assert.match(msgs[1].content[0].text, /\[interrupted by caller\]$/);
   ws.close();
+});
+
+test('website text extraction drops markup and form boilerplate', async () => {
+  const { htmlToText } = await import('../src/website.js');
+  const t = htmlToText('<html><script>x=1</script><nav>menu</nav><h1>LAUREL, MS</h1><p>$20&nbsp;DOWN</p><label>First Name</label><p>✓ 3 Pickle Ball Courts</p></html>');
+  assert.match(t, /LAUREL, MS/);
+  assert.match(t, /\$20 DOWN/);
+  assert.doesNotMatch(t, /x=1|menu|First Name/);
+});
+
+test('AI leg listens for Spanish and English', async () => {
+  const xml = await post('/voice/incoming', { CallSid: 'CA9', From: '+16015550123', To: '+16016749464' });
+  assert.match(xml, /transcriptionLanguage="multi"/);
+  assert.match(xml, /<Language code="es-US"/);
+  assert.match(xml, /Hablamos español/);
+});
+
+test('send_text says unavailable while texting is off', async () => {
+  const { Conversation } = await import('../src/brain.js');
+  const l = fakeLlm([
+    { stop_reason: 'tool_use', content: [{ type: 'tool_use', id: 't1', name: 'send_text', input: { kind: 'join', club_id: 'laurel' } }] },
+    { stop_reason: 'end_turn', content: [{ type: 'text', text: 'You can join at f d gyms dot com.' }] },
+  ]);
+  const conv = new Conversation({ callSid: 'CA3', callerNumber: '+16015550123', llm: l });
+  await conv.respond('text me the link');
+  assert.match(JSON.stringify(l.calls[1].messages), /unavailable: texting is not turned on/);
 });

@@ -17,7 +17,13 @@ export const config = {
   // ElevenLabs voice id for ConversationRelay. Blank = Twilio's default ElevenLabs voice.
   voice: process.env.TTS_VOICE || '',
   recordCalls: bool(process.env.RECORD_CALLS, true),
-  quotePrices: bool(process.env.QUOTE_PRICES, false),
+  quotePrices: bool(process.env.QUOTE_PRICES, true),
+  websiteBase: (process.env.WEBSITE_BASE ?? 'https://fdgyms.com').replace(/\/$/, ''),
+  websiteRefreshHours: Number(process.env.WEBSITE_REFRESH_HOURS || 6),
+  notifySmsTo: process.env.NOTIFY_SMS_TO || '',
+  notifySmsFrom: process.env.NOTIFY_SMS_FROM || '',
+  messagingServiceSid: process.env.TWILIO_MESSAGING_SERVICE_SID || '',
+  smsEnabled: bool(process.env.SMS_ENABLED, false),
   // n8n (or any) webhook that receives messages, tour requests, voicemails and call summaries.
   notifyWebhookUrl: process.env.NOTIFY_WEBHOOK_URL || '',
   logDir: process.env.LOG_DIR || path.join(root, 'logs'),
