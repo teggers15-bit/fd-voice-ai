@@ -8,7 +8,7 @@ const bool = (v, d = false) => (v === undefined || v === '' ? d : /^(1|true|yes|
 export const config = {
   port: Number(process.env.PORT || 8080),
   // Public https URL of this server, no trailing slash (e.g. https://fd-voice.example.com)
-  publicBaseUrl: (process.env.PUBLIC_BASE_URL || 'http://localhost:8080').replace(/\/$/, ''),
+  publicBaseUrl: (process.env.PUBLIC_BASE_URL || process.env.RENDER_EXTERNAL_URL || 'http://localhost:8080').replace(/\/$/, ''),
   twilioAccountSid: process.env.TWILIO_ACCOUNT_SID || '',
   twilioAuthToken: process.env.TWILIO_AUTH_TOKEN || '',
   validateTwilioSignature: bool(process.env.VALIDATE_TWILIO_SIGNATURE, true),
