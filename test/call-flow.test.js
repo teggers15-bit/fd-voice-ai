@@ -201,3 +201,10 @@ test('send_text says unavailable while texting is off', async () => {
   await conv.respond('text me the link');
   assert.match(JSON.stringify(l.calls[1].messages), /unavailable: texting is not turned on/);
 });
+
+test('Live 2 Lead is spelled for the voice as Lyve', async () => {
+  const { forSpeech } = await import('../src/relay.js');
+  assert.equal(forSpeech('Our Live 2 Lead plan'), 'Our Lyve 2 Lead plan');
+  assert.equal(forSpeech('LIVE 2 LEAD'), 'Lyve 2 LEAD');
+  assert.equal(forSpeech('Do you live nearby?'), 'Do you live nearby?');
+});

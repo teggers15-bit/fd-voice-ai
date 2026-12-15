@@ -5,6 +5,12 @@ import { clubByExtension, knowledge } from './config.js';
 import { setPendingAction } from './actions.js';
 
 const IDLE_MS = 20_000;
+
+// The voice reads "Live 2 Lead" as "liv". Spell it the way it is said ("lyve", as in alive)
+// before it reaches the voice. Only the capitalized word changes, so "do you live nearby" is untouched.
+export function forSpeech(text) {
+  return text.replace(/\b(Live|LIVE)\b/g, 'Lyve');
+}
 const MAX_CALL_MS = 12 * 60_000;
 
 export function handleRelaySocket(socket, { llm, onSetup } = {}) {
@@ -48,7 +54,7 @@ export function handleRelaySocket(socket, { llm, onSetup } = {}) {
         onText: (delta) => {
           if (ac.signal.aborted || !delta) return;
           sentAny = true;
-          send({ type: 'text', token: delta, last: false, lang });
+          send({ type: 'text', token: forSpeech(delta), last: false, lang });
         },
       });
       if (interrupted || ac.signal.aborted) return;
