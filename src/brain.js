@@ -58,6 +58,7 @@ export class Conversation {
         betas: ['server-side-fallback-2026-07-01'],
         fallbacks: 'default',
         output_config: { effort: config.effort },
+        ...(config.thinking ? { thinking: { type: config.thinking } } : {}),
         system: this.system,
         tools,
         messages: this.messages,

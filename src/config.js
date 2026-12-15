@@ -14,6 +14,8 @@ export const config = {
   validateTwilioSignature: bool(process.env.VALIDATE_TWILIO_SIGNATURE, true),
   model: process.env.CLAUDE_MODEL || 'claude-opus-5-5',
   effort: process.env.CLAUDE_EFFORT || 'low',
+  // Optional thinking mode, e.g. 'between_tools' on claude-sonnet-5-5 to skip thinking for faster replies.
+  thinking: process.env.CLAUDE_THINKING || '',
   // ElevenLabs voice id for ConversationRelay. Blank = Twilio's default ElevenLabs voice.
   voice: process.env.TTS_VOICE || '',
   recordCalls: bool(process.env.RECORD_CALLS, true),

@@ -48,15 +48,19 @@ export function handleRelaySocket(socket, { llm, onSetup } = {}) {
     await prev;
     if (ac.signal.aborted || ended) { release(); return; }
     let sentAny = false;
+    const t0 = Date.now();
+    let firstMs = null;
     try {
       const { action, interrupted } = await conv.respond(text, {
         signal: ac.signal,
         onText: (delta) => {
           if (ac.signal.aborted || !delta) return;
           sentAny = true;
+          if (firstMs === null) firstMs = Date.now() - t0;
           send({ type: 'text', token: forSpeech(delta), last: false, lang });
         },
       });
+      console.log('TIMING', JSON.stringify({ callSid, firstWordMs: firstMs, turnMs: Date.now() - t0, model: process.env.CLAUDE_MODEL || 'default' }));
       if (interrupted || ac.signal.aborted) return;
       if (sentAny) send({ type: 'text', token: '', last: true, lang });
       if (action) {
