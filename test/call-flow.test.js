@@ -108,7 +108,7 @@ test('call: caller asks for billing, AI transfers to Laurel, then sequential dia
   assert.ok(end, 'session ended for handoff');
   // The keypad digit reached Claude as the Laurel hint.
   assert.match(JSON.stringify(llm.calls[1].messages), /old menu key for Laurel/);
-  assert.equal(llm.calls[1].model, 'claude-opus-5-5');
+  assert.equal(llm.calls[1].model, 'claude-sonnet-5-5');
   ws.close();
 
   const dial = await post('/voice/after-ai', { CallSid: 'CA2', SessionStatus: 'ended' });

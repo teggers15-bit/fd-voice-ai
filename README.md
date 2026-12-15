@@ -58,7 +58,7 @@ To change an answer, edit these files and redeploy. Never add anything that isn'
 | Transfer leg to a cell | $0.014 per minute while connected |
 | Number | $1.15 per month |
 
-On top of that, Claude costs about $0.015 per minute on `claude-opus-5-5`. At 3,000 minutes a month, which is an estimate to replace with real call logs, the total is roughly $300 to $350 a month.
+On top of that, Claude costs about $0.015 per minute on `claude-opus-5-5` (the default is now `claude-sonnet-5-5`, about half that). At 3,000 minutes a month, which is an estimate to replace with real call logs, the total is roughly $300 to $350 a month.
 
 ## Develop
 

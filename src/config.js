@@ -12,10 +12,11 @@ export const config = {
   twilioAccountSid: process.env.TWILIO_ACCOUNT_SID || '',
   twilioAuthToken: process.env.TWILIO_AUTH_TOKEN || '',
   validateTwilioSignature: bool(process.env.VALIDATE_TWILIO_SIGNATURE, true),
-  model: process.env.CLAUDE_MODEL || 'claude-opus-5-5',
+  model: process.env.CLAUDE_MODEL || 'claude-sonnet-5-5',
   effort: process.env.CLAUDE_EFFORT || 'low',
-  // Optional thinking mode, e.g. 'between_tools' on claude-sonnet-5-5 to skip thinking for faster replies.
-  thinking: process.env.CLAUDE_THINKING || '',
+  // Sonnet 5.5 defaults to 'between_tools' (no thinking before speaking) for faster replies on calls.
+  // Set CLAUDE_MODEL=claude-opus-5-5 to go back to Opus (thinking then stays on).
+  thinking: process.env.CLAUDE_THINKING ?? ((process.env.CLAUDE_MODEL || 'claude-sonnet-5-5') === 'claude-sonnet-5-5' ? 'between_tools' : ''),
   // ElevenLabs voice id for ConversationRelay. Blank = Twilio's default ElevenLabs voice.
   voice: process.env.TTS_VOICE || '',
   recordCalls: bool(process.env.RECORD_CALLS, true),
