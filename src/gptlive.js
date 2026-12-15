@@ -157,7 +157,7 @@ export class LiveCall {
         instructions: voiceInstructions(),
         input: [{ role: 'developer', content: [{ type: 'input_text', text: greetingInput(this.mode) }] }],
         audio: { output: { voice: config.liveVoice } },
-        delegation: { type: 'client', acknowledgement_delay_ms: 2500 },
+        delegation: { type: 'client', acknowledgement_delay_ms: 800 },
       },
     });
     this.conv.prewarm();
@@ -218,6 +218,9 @@ export class LiveCall {
 
   delegate(delegationId) {
     if (!delegationId || this.ended) return;
+    // Claude answers in about a second, so skip GPT-Live's automatic "let me check" line.
+    // An empty thinking append cancels pending automatic acknowledgements.
+    this.send({ type: 'session.thinking.append', delegation_id: delegationId, content: '' });
     const text = this.takeTurnText();
     const prev = this.running;
     this.running = (async () => {
