@@ -236,7 +236,14 @@ export class LiveCall {
       const t0 = Date.now();
       let reply = '';
       try {
-        const { action } = await this.conv.respond(text, { onText: (d) => { reply += d; } });
+        // If Claude is ever slow, keep the caller company instead of leaving dead air.
+        const slow = setTimeout(() => this.send({ type: 'session.commentary.append', delegation_id: delegationId,
+          content: 'Still checking on that, one moment.' }), 8000);
+        let result;
+        try {
+          result = await this.conv.respond(text, { onText: (d) => { reply += d; } });
+        } finally { clearTimeout(slow); }
+        const { action } = result;
         console.log('TIMING', JSON.stringify({ engine: 'gpt-live', claudeMs: Date.now() - t0, chars: reply.length }));
         const content = forSpeech(reply.trim()) || (action ? '' : 'Sorry, could you say that one more time?');
         const sentAt = Date.now();
