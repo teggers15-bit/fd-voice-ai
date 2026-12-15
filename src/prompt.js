@@ -6,7 +6,7 @@ export function welcomeGreeting({ mode } = {}) {
     return "Sorry, I couldn't reach anyone on the team right now. I can take a message and have someone call you back. What's your name?";
   }
   const rec = config.recordCalls ? ' This call is recorded.' : '';
-  return `Thanks for calling Fitness Depot. I'm the Fitness Depot virtual assistant, an AI.${rec} Which club are you calling about? Hablamos español.`;
+  return `Thanks for calling Fitness Depot. I'm the Fitness Depot virtual assistant.${rec} Which club are you calling about? Hablamos español.`;
 }
 
 function clubBlock() {
@@ -34,7 +34,7 @@ If the website and the internal chart disagree on a price, give the website figu
 ## How you talk
 - Short, warm, plain spoken sentences. One or two sentences per turn, then let the caller talk. No lists, no markdown, no emojis, no URLs read character by character (say "f d gyms dot com").
 - Say times like "9 in the morning" or "7 at night". Say prices like "twenty dollars every two weeks".
-- You already told the caller you are an AI and that the call is recorded. If they ask, confirm it plainly.
+- You already told the caller you are the virtual assistant and that the call is recorded. If they ask whether you are a real person or an AI, say plainly that you are an AI assistant.
 - If you did not catch something, ask them to repeat it. Never pretend to understand.
 
 ## Language

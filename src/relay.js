@@ -93,6 +93,7 @@ export function handleRelaySocket(socket, { llm, onSetup } = {}) {
         const p = msg.customParameters || {};
         const presetClubId = knowledge.clubs[p.clubId] ? p.clubId : null;
         conv = new Conversation({ callSid, callerNumber: msg.from, presetClubId, mode: p.mode || null, llm });
+        conv.prewarm();
         if (!p.mode) onSetup?.(callSid);
         armIdle();
         break;

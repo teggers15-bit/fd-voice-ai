@@ -29,6 +29,7 @@ export class Conversation {
     this.callSid = callSid;
     this.callerNumber = callerNumber;
     this.llm = llm ?? client();
+    this.isTestLlm = Boolean(llm);
     this.messages = [];
     this.transcript = [];
     this.system = [
@@ -38,6 +39,25 @@ export class Conversation {
         ? '\nThe caller just tried to reach a team member and nobody picked up. You already apologized and asked for their name. Take a message.'
         : '') },
     ];
+  }
+
+  // Load the prompt cache while the greeting plays, so the caller's first answer isn't slow.
+  // Without this the first turn waits ~4 s to read the full prompt; later turns take under 1 s.
+  prewarm() {
+    if (this.isTestLlm) return;
+    const t0 = Date.now();
+    this.llm.beta.messages.create({
+      model: config.model,
+      max_tokens: 1,
+      betas: ['server-side-fallback-2026-07-01'],
+      fallbacks: 'default',
+      output_config: { effort: config.effort },
+      ...(config.thinking ? { thinking: { type: config.thinking } } : {}),
+      system: this.system.slice(0, 2),
+      tools,
+      messages: [{ role: 'user', content: 'Warm-up. Reply with one word.' }],
+    }).then((r) => console.log('PREWARM', JSON.stringify({ ms: Date.now() - t0, cacheRead: r.usage?.cache_read_input_tokens, cacheWrite: r.usage?.cache_creation_input_tokens })))
+      .catch((err) => console.error('prewarm failed', err.message));
   }
 
   // Run one caller turn. onText(delta) is called for every spoken text chunk.
