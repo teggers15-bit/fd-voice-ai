@@ -8,7 +8,7 @@ import { aiLegTwiml, dialTwiml, whisperTwiml, hangupTwiml, takePendingAction } f
 import { handleRelaySocket } from './relay.js';
 import { notify } from './notify.js';
 import { startWebsiteRefresh, websiteSnapshot } from './website.js';
-import { liveEnabled, liveDialTwiml, verifyOpenAIWebhook, handleLiveWebhook } from './gptlive.js';
+import { liveEnabled, liveDialTwiml, verifyOpenAIWebhook, handleLiveWebhook, endAllLiveCalls } from './gptlive.js';
 
 const twilioClient = config.twilioAccountSid && config.twilioAuthToken
   ? twilio(config.twilioAccountSid, config.twilioAuthToken) : null;
@@ -144,4 +144,8 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const app = buildServer();
   startWebsiteRefresh();
   app.listen({ port: config.port, host: '0.0.0.0' });
+  process.on('SIGTERM', async () => {
+    await endAllLiveCalls();
+    process.exit(0);
+  });
 }

@@ -112,6 +112,18 @@ async function api(path, body) {
 }
 
 const seenWebhooks = new Set();
+const activeCalls = new Set();
+
+// On shutdown (every deploy restarts the server), end live calls politely instead of leaving
+// GPT-Live talking to a caller with no backend behind it.
+export async function endAllLiveCalls() {
+  await Promise.all([...activeCalls].map(async (call) => {
+    call.send({ type: 'session.instructions.append', delegation_id: null,
+      content: 'Say exactly: "Sorry, I have to drop off for a moment. Please call us right back." Then stop talking.' });
+    await new Promise((r) => setTimeout(r, 4000));
+    try { await api(`/${call.sessionId}/hangup`); } catch { /* already gone */ }
+  }));
+}
 
 // Handle one verified webhook event. Returns quickly; the call itself runs in the background.
 export function handleLiveWebhook(event, { webhookId, llm, log = console } = {}) {
@@ -168,6 +180,7 @@ export class LiveCall {
       },
     });
     this.conv.prewarm();
+    activeCalls.add(this);
     this.attach();
   }
 
@@ -279,6 +292,7 @@ export class LiveCall {
     if (this.finished) return;
     this.finished = true;
     this.ended = true;
+    activeCalls.delete(this);
     this.conv.finish({ endedWith: reason, engine: 'gpt-live' }).catch(() => {});
     try { this.ws?.close(); } catch { /* already closed */ }
   }
