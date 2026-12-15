@@ -35,7 +35,7 @@ export function liveDialTwiml({ callSid = '', from = '', clubId = '', mode = '' 
       recordingStatusCallbackEvent: 'completed',
     } : {}),
   });
-  const base = config.liveSipUri || `sip:${config.openaiProjectId}@sip.api.openai.com;transport=tls`;
+  const base = config.liveSipUri || `sip:${config.openaiProjectId}@sip.api.openai.com;transport=tls;secure=true`;
   const headers = new URLSearchParams({ 'X-FD-CallSid': callSid, 'X-FD-Caller': from, 'X-FD-Club': clubId, 'X-FD-Mode': mode });
   dial.sip(`${base}?${headers}`);
   return r.toString();

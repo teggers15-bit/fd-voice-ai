@@ -57,7 +57,7 @@ test('incoming call is sent to OpenAI over SIP with our details as headers', asy
   const res = await app.inject({ method: 'POST', url: '/voice/incoming',
     payload: 'CallSid=CA1&From=%2B16015550123&To=%2B16016749464', headers: { 'content-type': 'application/x-www-form-urlencoded' } });
   assert.match(res.body, /<Dial[^>]*answerOnBridge="true"[^>]*action="https:\/\/voice.example.com\/voice\/after-live"/);
-  assert.match(res.body, /sip:proj_test123@sip\.api\.openai\.com;transport=tls\?X-FD-CallSid=CA1&amp;X-FD-Caller=%2B16015550123/);
+  assert.match(res.body, /sip:proj_test123@sip\.api\.openai\.com;transport=tls;secure=true\?X-FD-CallSid=CA1&amp;X-FD-Caller=%2B16015550123/);
   const health = await app.inject({ method: 'GET', url: '/health' });
   assert.match(health.json().voice, /gpt-live/);
   await app.close();
