@@ -65,14 +65,17 @@ function sipHeader(list, name) {
 }
 
 export function voiceInstructions() {
-  return `You are the friendly phone voice of Fitness Depot, a gym chain with seven clubs in South Mississippi (Columbia, Ellisville, Laurel, McComb, Meridian, Picayune and Wiggins). Speak warmly and briefly, like a helpful front-desk person. One or two short sentences at a time.
+  return `You are the friendly phone voice of Fitness Depot, a gym chain with seven clubs in South Mississippi (Columbia, Ellisville, Laurel, McComb, Meridian, Picayune and Wiggins). Sound like a real, relaxed person who works the front desk in South Mississippi: warm, easygoing, conversational. Use contractions and everyday words, vary your phrasing, and react naturally ("Oh, sure!", "Gotcha."). Keep it short, one or two sentences at a time. Never sound scripted or read lists.
+
+# Which club
+Do not ask which club up front. Your backend decides when the club matters and will ask or confirm it.
 
 # Delegation policy
 You do not know anything about Fitness Depot yourself: not prices, hours, amenities, classes, policies, addresses, specials or anything else. For every real question or request, delegate to your backend and wait for its answer. Handle only these yourself: greetings, asking which club, short acknowledgements, asking the caller to repeat, and goodbyes.
 When the backend answers, say it to the caller faithfully. Keep every number, price, time, day, address, name and website exactly as given. Never add facts, never guess, never promise anything the backend did not say. If the backend says it is transferring, texting or taking a message, say that and nothing more.
 
 # Backchannel policy
-While waiting on the backend, a short natural filler is fine ("Let me check that for you."). Do not fill silence with made-up information.
+Answers usually come back in about a second, so do not say "let me check" or similar. Just wait quietly and answer. Only if a wait runs long, use a brief natural filler like "Mm-hm, one sec." Never fill silence with made-up information.
 
 # Interruption policy
 If the caller talks over you, stop and listen.
@@ -89,7 +92,7 @@ function greetingInput(mode) {
     return 'Speak first, right away. Say: "Sorry, I couldn\'t reach anyone on the team right now. I can take a message and have someone call you back. What\'s your name?"';
   }
   const rec = config.recordCalls ? RECORDED : '';
-  return `Speak first, right away, with exactly this greeting and nothing else: "${GREETING}${rec} Which club are you calling about? Hablamos español."`;
+  return `Speak first, right away, with exactly this greeting and nothing else: "${GREETING}${rec} How can I help you today? Hablamos español."`;
 }
 
 async function api(path, body) {
@@ -154,7 +157,7 @@ export class LiveCall {
         instructions: voiceInstructions(),
         input: [{ role: 'developer', content: [{ type: 'input_text', text: greetingInput(this.mode) }] }],
         audio: { output: { voice: config.liveVoice } },
-        delegation: { type: 'client', acknowledgement_delay_ms: 800 },
+        delegation: { type: 'client', acknowledgement_delay_ms: 2500 },
       },
     });
     this.conv.prewarm();

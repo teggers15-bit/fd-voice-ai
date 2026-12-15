@@ -1,0 +1,204 @@
+{
+ "source": "libphonenumber geocoder (NPA-NXX of where the number was first issued; cell numbers can move). Regenerate with scripts if needed.",
+ "townClubs": {
+  "Columbia": [
+   "columbia"
+  ],
+  "Prentiss": [
+   "columbia"
+  ],
+  "Monticello": [
+   "columbia"
+  ],
+  "McComb": [
+   "mccomb"
+  ],
+  "Magnolia": [
+   "mccomb"
+  ],
+  "Summit": [
+   "mccomb"
+  ],
+  "Liberty": [
+   "mccomb"
+  ],
+  "Gloster": [
+   "mccomb"
+  ],
+  "Tylertown": [
+   "mccomb"
+  ],
+  "Brookhaven": [
+   "mccomb"
+  ],
+  "Laurel": [
+   "laurel"
+  ],
+  "Heidelberg": [
+   "laurel"
+  ],
+  "Bay Springs": [
+   "laurel"
+  ],
+  "Soso": [
+   "laurel"
+  ],
+  "Taylorsville": [
+   "laurel"
+  ],
+  "Raleigh": [
+   "laurel"
+  ],
+  "Waynesboro": [
+   "laurel"
+  ],
+  "Richton": [
+   "laurel",
+   "ellisville"
+  ],
+  "Ellisville": [
+   "ellisville"
+  ],
+  "Seminary": [
+   "ellisville"
+  ],
+  "Collins": [
+   "ellisville"
+  ],
+  "Hattiesburg": [
+   "ellisville",
+   "laurel"
+  ],
+  "Sumrall": [
+   "ellisville"
+  ],
+  "Meridian": [
+   "meridian"
+  ],
+  "Quitman": [
+   "meridian"
+  ],
+  "De Kalb": [
+   "meridian"
+  ],
+  "Union": [
+   "meridian"
+  ],
+  "Decatur": [
+   "meridian"
+  ],
+  "Newton": [
+   "meridian"
+  ],
+  "Picayune": [
+   "picayune"
+  ],
+  "Poplarville": [
+   "picayune"
+  ],
+  "Bay St. Louis": [
+   "picayune"
+  ],
+  "Lumberton": [
+   "picayune",
+   "wiggins"
+  ],
+  "Wiggins": [
+   "wiggins"
+  ],
+  "Purvis": [
+   "wiggins",
+   "ellisville"
+  ],
+  "Gulfport": [
+   "wiggins"
+  ]
+ },
+ "prefixes": {
+  "601225": "Gloster",
+  "601249": "McComb",
+  "601250": "McComb",
+  "601261": "Hattiesburg",
+  "601264": "Hattiesburg",
+  "601268": "Hattiesburg",
+  "601271": "Hattiesburg",
+  "601276": "Summit",
+  "601288": "Hattiesburg",
+  "601296": "Hattiesburg",
+  "601336": "Hattiesburg",
+  "601425": "Laurel",
+  "601426": "Laurel",
+  "601428": "Laurel",
+  "601450": "Hattiesburg",
+  "601477": "Ellisville",
+  "601482": "Meridian",
+  "601483": "Meridian",
+  "601484": "Meridian",
+  "601485": "Meridian",
+  "601528": "Wiggins",
+  "601544": "Hattiesburg",
+  "601545": "Hattiesburg",
+  "601553": "Meridian",
+  "601579": "Hattiesburg",
+  "601582": "Hattiesburg",
+  "601583": "Hattiesburg",
+  "601584": "Hattiesburg",
+  "601587": "Monticello",
+  "601602": "Hattiesburg",
+  "601635": "Decatur",
+  "601649": "Laurel",
+  "601657": "Liberty",
+  "601679": "Meridian",
+  "601683": "Newton",
+  "601684": "McComb",
+  "601693": "Meridian",
+  "601703": "Meridian",
+  "601722": "Seminary",
+  "601729": "Soso",
+  "601731": "Columbia",
+  "601735": "Waynesboro",
+  "601736": "Columbia",
+  "601743": "De Kalb",
+  "601749": "Picayune",
+  "601758": "Sumrall",
+  "601764": "Bay Springs",
+  "601765": "Collins",
+  "601774": "Union",
+  "601776": "Quitman",
+  "601782": "Raleigh",
+  "601783": "Magnolia",
+  "601785": "Taylorsville",
+  "601787": "Heidelberg",
+  "601788": "Richton",
+  "601792": "Prentiss",
+  "601794": "Purvis",
+  "601795": "Poplarville",
+  "601796": "Lumberton",
+  "601798": "Picayune",
+  "601799": "Picayune",
+  "601823": "Brookhaven",
+  "601833": "Brookhaven",
+  "601835": "Brookhaven",
+  "601876": "Tylertown",
+  "601928": "Wiggins",
+  "228206": "Gulfport",
+  "228214": "Gulfport",
+  "228328": "Gulfport",
+  "228463": "Bay St. Louis",
+  "228466": "Bay St. Louis",
+  "228467": "Bay St. Louis",
+  "228539": "Gulfport",
+  "228575": "Gulfport",
+  "228604": "Gulfport",
+  "228822": "Gulfport",
+  "228831": "Gulfport",
+  "228832": "Gulfport",
+  "228863": "Gulfport",
+  "228864": "Gulfport",
+  "228865": "Gulfport",
+  "228867": "Gulfport",
+  "228868": "Gulfport",
+  "228896": "Gulfport",
+  "228897": "Gulfport"
+ }
+}

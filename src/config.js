@@ -48,7 +48,19 @@ export function loadKnowledge(dir = config.knowledgeDir) {
   const clubsFile = JSON.parse(readFileSync(path.join(dir, 'clubs.json'), 'utf8'));
   const answers = readFileSync(path.join(dir, 'fd-answers.md'), 'utf8');
   const prices = readFileSync(path.join(dir, 'prices.md'), 'utf8');
-  return { ...clubsFile, answers, prices };
+  let callerArea = { townClubs: {}, prefixes: {} };
+  try { callerArea = JSON.parse(readFileSync(path.join(dir, 'caller-area.json'), 'utf8')); } catch { /* optional */ }
+  return { ...clubsFile, answers, prices, callerArea };
+}
+
+// Educated guess at the caller's club from where their number was first issued (NPA-NXX).
+export function guessClubFromNumber(number) {
+  const m = /^\+1(\d{6})\d{4}$/.exec(number || '');
+  if (!m) return null;
+  const town = knowledge.callerArea?.prefixes?.[m[1]];
+  if (!town) return null;
+  const clubs = (knowledge.callerArea.townClubs?.[town] || []).filter((id) => knowledge.clubs[id]);
+  return clubs.length ? { town, clubs } : null;
 }
 
 export const knowledge = loadKnowledge();

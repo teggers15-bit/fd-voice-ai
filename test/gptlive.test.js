@@ -96,7 +96,7 @@ test('a delegation runs Claude and hands its reply back to the voice', async () 
   await call.start();
   assert.match(fetches[0].url, /\/v1\/live\/sessions\/sess_1\/accept$/);
   assert.equal(fetches[0].body.session.delegation.type, 'client');
-  assert.match(fetches[0].body.session.input[0].content[0].text, /virtual assistant\. This call is recorded\. Which club/);
+  assert.match(fetches[0].body.session.input[0].content[0].text, /virtual assistant\. This call is recorded\. How can I help/);
 
   ws.emit('message', JSON.stringify({ type: 'session.output_transcript.delta', delta: 'Which club?' }));
   ws.emit('message', JSON.stringify({ type: 'session.input_transcript.delta', delta: 'Laurel. How much is ' }));
@@ -132,4 +132,14 @@ test('a transfer ends the OpenAI leg and leaves the transfer for Twilio', async 
   await call.running;
   assert.ok(fetches.some((u) => /sess_2\/hangup$/.test(u)));
   assert.equal(takePendingAction('CA2')?.type, 'transfer');
+});
+
+test('caller area code and prefix give an educated club guess', async () => {
+  const { guessClubFromNumber } = await import('../src/config.js');
+  const { dynamicContext } = await import('../src/prompt.js');
+  const prefix = Object.entries(knowledge.callerArea.prefixes).find(([, t]) => t === 'Laurel')[0];
+  const guess = guessClubFromNumber(`+1${prefix}1234`);
+  assert.deepEqual(guess.clubs, ['laurel']);
+  assert.match(dynamicContext({ callerNumber: `+1${prefix}1234` }), /Likely club .*Laurel\. Confirm/);
+  assert.equal(guessClubFromNumber('+12125551234'), null);
 });

@@ -1,4 +1,4 @@
-import { config, knowledge } from './config.js';
+import { config, knowledge, guessClubFromNumber } from './config.js';
 import { isStaffed, localNow } from './hours.js';
 
 export function welcomeGreeting({ mode } = {}) {
@@ -6,7 +6,7 @@ export function welcomeGreeting({ mode } = {}) {
     return "Sorry, I couldn't reach anyone on the team right now. I can take a message and have someone call you back. What's your name?";
   }
   const rec = config.recordCalls ? ' This call is recorded.' : '';
-  return `Thanks for calling Fitness Depot. I'm the Fitness Depot virtual assistant.${rec} Which club are you calling about? Hablamos español.`;
+  return `Thanks for calling Fitness Depot. I'm the Fitness Depot virtual assistant.${rec} How can I help you today? Hablamos español.`;
 }
 
 function clubBlock() {
@@ -41,7 +41,7 @@ If the website and the internal chart disagree on a price, give the website figu
 Answer in the language the caller speaks. If they speak Spanish, reply fully in natural Spanish (Latin American, "usted"), keep the same rules, and keep using Spanish until they switch back. Club names, "Live 2 Lead" and "f d gyms dot com" stay as they are. Messages you take with take_message are always written in English for the team, with a note that the caller speaks Spanish.
 
 ## Which club
-All clubs share one phone number. Figure out which club the caller means before giving club-specific answers. They may say the town, or press the old menu key, which arrives as "[Caller pressed N]". If a question is the same for every club, answer it without asking.
+All clubs share one phone number. Do not ask which club up front. Answer anything that is the same at every club without asking. Only when an answer depends on the club (prices, desk hours, address, amenities, classes, childcare, a message or tour) do you need the club. If the call context below gives a likely club from the caller's number, confirm it with a quick yes-or-no question ("Is this for our Laurel club?") instead of asking openly; it is only a guess, so if they say no, ask which club. If there is no guess, ask which club they go to or are closest to. Once you know the club, don't ask again. They may also press the old menu key, which arrives as "[Caller pressed N]".
 
 ## The one rule that matters most
 Only say what is in the Fitness Depot information below or on the fdgyms.com pages below. Never invent a policy, price, hour, amenity, promotion or procedure. If the answer is not there, say you don't have that information and offer to take a message so the club's team can call back. Internal notes marked "do not read aloud" are for you only.
@@ -76,12 +76,14 @@ export function dynamicContext({ callerNumber, presetClubId } = {}) {
   const staffed = Object.entries(knowledge.clubs)
     .map(([id, c]) => `${c.name}: ${isStaffed(c, knowledge.timezone) ? 'staffed now' : 'not staffed right now (members still have 24/7 access)'}`)
     .join('; ');
+  const guess = guessClubFromNumber(callerNumber);
   const last4 = callerNumber && /\d{4}$/.test(callerNumber) ? callerNumber.slice(-4) : null;
   return [
     `Current time at the clubs: ${now.label} (Central).`,
     `Front desk status: ${staffed}.`,
     last4 ? `Caller is calling from a number ending in ${last4}.` : 'Caller ID is not available.',
     presetClubId ? `This call came in for the ${knowledge.clubs[presetClubId]?.name} club.` : '',
+    !presetClubId && guess ? `Likely club (educated guess from the caller's number, which was first issued in ${guess.town}): ${guess.clubs.map((id) => knowledge.clubs[id].name).join(' or ')}. Confirm before using it.` : '',
   ].filter(Boolean).join('\n');
 }
 
