@@ -6,10 +6,10 @@ import { setPendingAction } from './actions.js';
 
 const IDLE_MS = 20_000;
 
-// The voice reads "Live 2 Lead" as "liv". Spell it the way it is said ("lyve", as in alive)
-// before it reaches the voice. Only the capitalized word changes, so "do you live nearby" is untouched.
+// The voice reads "Live 2 Lead" as "lyve" (as in alive). FD says "liv" (rhymes with give), so spell it
+// that way before it reaches the voice. Only the capitalized word changes, so "do you live nearby" is untouched.
 export function forSpeech(text) {
-  return text.replace(/\b(Live|LIVE)\b/g, 'Lyve');
+  return text.replace(/\b(Live|LIVE)\b/g, 'Liv');
 }
 const MAX_CALL_MS = 12 * 60_000;
 
