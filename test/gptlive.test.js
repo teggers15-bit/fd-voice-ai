@@ -110,7 +110,7 @@ test('a delegation runs Claude and hands its reply back to the voice', async () 
   assert.match(JSON.stringify(llm.calls[0].system), /separate voice assistant/);
   const out = ws.sent.find((e) => e.type === 'session.commentary.append');
   assert.equal(out.delegation_id, 'del_1');
-  assert.equal(out.content, 'Live 2 Lead is $20 every two weeks.');
+  assert.equal(out.content, 'Liv 2 Lead is $20 every two weeks.');
 });
 
 test('a transfer ends the OpenAI leg and leaves the transfer for Twilio', async () => {

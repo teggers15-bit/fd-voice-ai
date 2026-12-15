@@ -12,6 +12,7 @@ import twilio from 'twilio';
 import { config, knowledge } from './config.js';
 import { Conversation } from './brain.js';
 import { setPendingAction } from './actions.js';
+import { forSpeech } from './relay.js';
 
 const { VoiceResponse } = twilio.twiml;
 const API = 'https://api.openai.com/v1/live/sessions';
@@ -81,7 +82,10 @@ Answers usually come back in about a second, so do not say "let me check" or sim
 If the caller talks over you, stop and listen.
 
 # Language
-Answer in the caller's language. If they speak Spanish, speak natural Latin American Spanish with "usted". Keep club names and "Live 2 Lead" as they are, and say "Live" in "Live 2 Lead" as "liv" (rhymes with give).
+Answer in the caller's language. If they speak Spanish, speak natural Latin American Spanish with "usted". Keep club names as they are.
+
+# Pronunciation
+The membership name is pronounced "Liv to Lead": "Liv" rhymes with "give", never like "alive". Your backend writes it as "Liv 2 Lead". Always say it that way, even if the caller says it differently.
 
 # Honesty
 If asked whether you are a real person, say plainly that you are an AI assistant.`;
@@ -231,7 +235,7 @@ export class LiveCall {
       try {
         const { action } = await this.conv.respond(text, { onText: (d) => { reply += d; } });
         console.log('TIMING', JSON.stringify({ engine: 'gpt-live', claudeMs: Date.now() - t0, chars: reply.length }));
-        const content = reply.trim() || (action ? '' : 'Sorry, could you say that one more time?');
+        const content = forSpeech(reply.trim()) || (action ? '' : 'Sorry, could you say that one more time?');
         const sentAt = Date.now();
         if (content) this.send({ type: 'session.commentary.append', delegation_id: delegationId, content });
         if (action) await this.endWith(action, sentAt);
