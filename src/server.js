@@ -8,6 +8,7 @@ import { aiLegTwiml, dialTwiml, whisperTwiml, hangupTwiml, takePendingAction } f
 import { handleRelaySocket } from './relay.js';
 import { notify } from './notify.js';
 import { startWebsiteRefresh, websiteSnapshot } from './website.js';
+import { liveEnabled, liveDialTwiml, verifyOpenAIWebhook, handleLiveWebhook } from './gptlive.js';
 
 const twilioClient = config.twilioAccountSid && config.twilioAuthToken
   ? twilio(config.twilioAccountSid, config.twilioAuthToken) : null;
@@ -36,19 +37,22 @@ export function buildServer({ llm } = {}) {
     const w = websiteSnapshot();
     return { ok: true, model: config.model, clubs: Object.keys(knowledge.clubs).length,
       website: w.fetchedAt ? { readAt: w.fetchedAt.toISOString(), chars: w.text.length } : 'not read yet',
-      texting: config.smsEnabled ? 'on' : 'off', quotePrices: config.quotePrices };
+      texting: config.smsEnabled ? 'on' : 'off', quotePrices: config.quotePrices,
+      voice: liveEnabled() ? `gpt-live (${config.liveModel}, ${config.liveVoice})` : 'elevenlabs (relay)' };
   });
 
   // Twilio number's "A call comes in" webhook.
   app.post('/voice/incoming', async (req, reply) => {
     const b = req.body || {};
     const clubId = forwardedMap[b.ForwardedFrom] || forwardedMap[b.To] || '';
+    if (liveEnabled()) return twiml(reply, liveDialTwiml({ callSid: b.CallSid, from: b.From, clubId }));
     return twiml(reply, aiLegTwiml({ clubId, greeting: welcomeGreeting() }));
   });
 
   // Back into the AI (after a transfer nobody answered).
   app.post('/voice/ai', async (req, reply) => {
     const { mode = '', clubId = '' } = req.query;
+    if (liveEnabled()) return twiml(reply, liveDialTwiml({ callSid: req.body?.CallSid, from: req.body?.From, clubId, mode }));
     return twiml(reply, aiLegTwiml({ clubId, mode, greeting: welcomeGreeting({ mode }) }));
   });
 
@@ -67,6 +71,34 @@ export function buildServer({ llm } = {}) {
       return twiml(reply, r.toString());
     }
     return twiml(reply, hangupTwiml());
+  });
+
+  // GPT-Live leg ended (OpenAI hung up, or the SIP call never connected).
+  app.post('/voice/after-live', async (req, reply) => {
+    const b = req.body || {};
+    const action = takePendingAction(b.CallSid);
+    if (action?.type === 'transfer') {
+      return twiml(reply, dialTwiml({ callSid: b.CallSid, clubId: action.clubId, i: 0, reason: action.reason }));
+    }
+    if (!action && ['failed', 'busy', 'no-answer', 'canceled'].includes(b.DialCallStatus)) {
+      // OpenAI side did not pick up: fall back to the ElevenLabs version so the caller still gets help.
+      req.log.error({ status: b.DialCallStatus }, 'gpt-live leg failed, falling back to relay');
+      return twiml(reply, aiLegTwiml({ clubId: '', greeting: welcomeGreeting() }));
+    }
+    return twiml(reply, hangupTwiml());
+  });
+
+  // OpenAI project webhook: a SIP call reached GPT-Live and is waiting to be accepted.
+  app.register(async (scope) => {
+    scope.addContentTypeParser('application/json', { parseAs: 'string' }, (req, body, done) => {
+      req.rawBody = body;
+      try { done(null, JSON.parse(body)); } catch (err) { done(err); }
+    });
+    scope.post('/openai/webhook', async (req, reply) => {
+      if (!verifyOpenAIWebhook(req.rawBody, req.headers)) return reply.code(401).send('bad signature');
+      handleLiveWebhook(req.body, { webhookId: req.headers['webhook-id'], llm, log: req.log });
+      return reply.code(200).send('ok');
+    });
   });
 
   app.post('/voice/dial-next', async (req, reply) => {

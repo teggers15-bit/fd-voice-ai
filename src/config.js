@@ -29,6 +29,16 @@ export const config = {
   smsEnabled: bool(process.env.SMS_ENABLED, false),
   // n8n (or any) webhook that receives messages, tour requests, voicemails and call summaries.
   notifyWebhookUrl: process.env.NOTIFY_WEBHOOK_URL || '',
+  // Which voice runs the call: 'relay' (Twilio ConversationRelay + ElevenLabs) or 'gpt-live'
+  // (OpenAI GPT-Live voice over SIP, Claude still decides every answer). Switch back by setting 'relay'.
+  voiceEngine: (process.env.VOICE_ENGINE || 'relay').toLowerCase(),
+  openaiApiKey: process.env.OPENAI_API_KEY || '',
+  openaiProjectId: process.env.OPENAI_PROJECT_ID || '',
+  openaiWebhookSecret: process.env.OPENAI_WEBHOOK_SECRET || '',
+  liveModel: process.env.GPT_LIVE_MODEL || 'gpt-live-1.1',
+  liveVoice: process.env.GPT_LIVE_VOICE || 'marin',
+  // Full SIP URI override, if Twilio needs different transport settings.
+  liveSipUri: process.env.GPT_LIVE_SIP_URI || '',
   logDir: process.env.LOG_DIR || path.join(root, 'logs'),
   mockLlm: bool(process.env.MOCK_LLM, false),
   knowledgeDir: process.env.KNOWLEDGE_DIR || path.join(root, 'knowledge'),

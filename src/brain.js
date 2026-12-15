@@ -22,10 +22,12 @@ function websiteBlock() {
   return `## fdgyms.com pages (live copy, read ${w.fetchedAt.toISOString().slice(0, 16)} UTC)\nThis is Fitness Depot's own public website. Use it for amenities, current specials, membership prices and club details. Desk hours for the staffed-now logic come from the Clubs section above; if a page shows different desk hours, say the hours from the Clubs section and suggest checking the club's page. On the club pages, when two joining fees appear back to back (for example "$50 JOINING FEE" then "$20 JOINING FEE"), the first is the regular price shown crossed out and the second is the current special price; quote the special.\n\n${w.text}`;
 }
 
+const GPT_LIVE_NOTE = 'How this call works: a separate voice assistant talks with the caller and hands each real question to you. It speaks your reply in its own words, so keep replies short, plain and complete, and state every number, price, time and name exactly. Each turn you get what the caller said since your last reply, and sometimes what the voice assistant said in between. Transcripts can have small errors; read them sensibly.';
+
 const VALID_TOOLS = new Set(tools.map((t) => t.name));
 
 export class Conversation {
-  constructor({ callSid, callerNumber, presetClubId = null, mode = null, llm = null }) {
+  constructor({ callSid, callerNumber, presetClubId = null, mode = null, llm = null, engine = 'relay' }) {
     this.callSid = callSid;
     this.callerNumber = callerNumber;
     this.llm = llm ?? client();
@@ -37,7 +39,7 @@ export class Conversation {
       { type: 'text', text: websiteBlock(), cache_control: { type: 'ephemeral' } },
       { type: 'text', text: dynamicContext({ callerNumber, presetClubId }) + (mode === 'transfer_failed'
         ? '\nThe caller just tried to reach a team member and nobody picked up. You already apologized and asked for their name. Take a message.'
-        : '') },
+        : '') + (engine === 'gpt-live' ? `\n${GPT_LIVE_NOTE}` : '') },
     ];
   }
 

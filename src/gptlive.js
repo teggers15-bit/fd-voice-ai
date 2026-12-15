@@ -1,0 +1,265 @@
+// OpenAI GPT-Live voice over SIP, with Claude still deciding every answer.
+//
+// Flow: Twilio number -> TwiML <Dial><Sip> to OpenAI's SIP endpoint -> OpenAI sends a
+// live.transport.incoming webhook -> we accept the session with "client delegation" and attach a
+// sideband WebSocket. GPT-Live does the talking (greeting, small talk, turn-taking). Whenever the
+// caller needs a real answer it raises session.delegation.created; we pass what the caller said to
+// Claude (the same Conversation class the ElevenLabs path uses) and hand Claude's reply back with
+// session.commentary.append, which GPT-Live speaks.
+import crypto from 'node:crypto';
+import WebSocket from 'ws';
+import twilio from 'twilio';
+import { config, knowledge } from './config.js';
+import { Conversation } from './brain.js';
+import { setPendingAction } from './actions.js';
+
+const { VoiceResponse } = twilio.twiml;
+const API = 'https://api.openai.com/v1/live/sessions';
+
+const GREETING = 'Thanks for calling Fitness Depot. I\'m the Fitness Depot virtual assistant.';
+const RECORDED = ' This call is recorded.';
+
+export function liveEnabled() {
+  return config.voiceEngine === 'gpt-live' && Boolean(config.openaiProjectId && config.openaiApiKey);
+}
+
+// TwiML: send the call to OpenAI over SIP. Our own details ride along as X- headers.
+export function liveDialTwiml({ callSid = '', from = '', clubId = '', mode = '' }) {
+  const r = new VoiceResponse();
+  const dial = r.dial({
+    answerOnBridge: true,
+    action: `${config.publicBaseUrl}/voice/after-live`,
+    ...(config.recordCalls ? {
+      record: 'record-from-answer-dual',
+      recordingStatusCallback: `${config.publicBaseUrl}/voice/recording-status`,
+      recordingStatusCallbackEvent: 'completed',
+    } : {}),
+  });
+  const base = config.liveSipUri || `sip:${config.openaiProjectId}@sip.api.openai.com;transport=tls`;
+  const headers = new URLSearchParams({ 'X-FD-CallSid': callSid, 'X-FD-Caller': from, 'X-FD-Club': clubId, 'X-FD-Mode': mode });
+  dial.sip(`${base}?${headers}`);
+  return r.toString();
+}
+
+// Standard Webhooks signature check (webhook-id, webhook-timestamp, webhook-signature).
+export function verifyOpenAIWebhook(rawBody, headers, secret = config.openaiWebhookSecret, now = Date.now()) {
+  if (!secret) return false;
+  const id = headers['webhook-id'];
+  const ts = headers['webhook-timestamp'];
+  const sigHeader = headers['webhook-signature'];
+  if (!id || !ts || !sigHeader) return false;
+  if (Math.abs(now / 1000 - Number(ts)) > 300) return false;
+  const key = Buffer.from(secret.replace(/^whsec_/, ''), 'base64');
+  const expected = crypto.createHmac('sha256', key).update(`${id}.${ts}.${rawBody}`).digest('base64');
+  return sigHeader.split(' ').some((part) => {
+    const sig = part.split(',')[1] || '';
+    const a = Buffer.from(sig);
+    const b = Buffer.from(expected);
+    return a.length === b.length && crypto.timingSafeEqual(a, b);
+  });
+}
+
+function sipHeader(list, name) {
+  const h = (list || []).find((x) => x.name?.toLowerCase() === name.toLowerCase());
+  return h?.value || '';
+}
+
+export function voiceInstructions() {
+  return `You are the friendly phone voice of Fitness Depot, a gym chain with seven clubs in South Mississippi (Columbia, Ellisville, Laurel, McComb, Meridian, Picayune and Wiggins). Speak warmly and briefly, like a helpful front-desk person. One or two short sentences at a time.
+
+# Delegation policy
+You do not know anything about Fitness Depot yourself: not prices, hours, amenities, classes, policies, addresses, specials or anything else. For every real question or request, delegate to your backend and wait for its answer. Handle only these yourself: greetings, asking which club, short acknowledgements, asking the caller to repeat, and goodbyes.
+When the backend answers, say it to the caller faithfully. Keep every number, price, time, day, address, name and website exactly as given. Never add facts, never guess, never promise anything the backend did not say. If the backend says it is transferring, texting or taking a message, say that and nothing more.
+
+# Backchannel policy
+While waiting on the backend, a short natural filler is fine ("Let me check that for you."). Do not fill silence with made-up information.
+
+# Interruption policy
+If the caller talks over you, stop and listen.
+
+# Language
+Answer in the caller's language. If they speak Spanish, speak natural Latin American Spanish with "usted". Keep club names and "Live 2 Lead" as they are, and say "Live" in "Live 2 Lead" as "liv" (rhymes with give).
+
+# Honesty
+If asked whether you are a real person, say plainly that you are an AI assistant.`;
+}
+
+function greetingInput(mode) {
+  if (mode === 'transfer_failed') {
+    return 'Speak first, right away. Say: "Sorry, I couldn\'t reach anyone on the team right now. I can take a message and have someone call you back. What\'s your name?"';
+  }
+  const rec = config.recordCalls ? RECORDED : '';
+  return `Speak first, right away, with exactly this greeting and nothing else: "${GREETING}${rec} Which club are you calling about? Hablamos español."`;
+}
+
+async function api(path, body) {
+  const res = await fetch(`${API}${path}`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${config.openaiApiKey}`, 'Content-Type': 'application/json' },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  if (!res.ok) throw new Error(`${path} ${res.status} ${await res.text().catch(() => '')}`);
+}
+
+const seenWebhooks = new Set();
+
+// Handle one verified webhook event. Returns quickly; the call itself runs in the background.
+export function handleLiveWebhook(event, { webhookId, llm, log = console } = {}) {
+  if (webhookId) {
+    if (seenWebhooks.has(webhookId)) return;
+    seenWebhooks.add(webhookId);
+    setTimeout(() => seenWebhooks.delete(webhookId), 3600_000).unref?.();
+  }
+  if (!['live.transport.incoming', 'live.call.incoming'].includes(event?.type)) return;
+  const data = event.data || {};
+  const sessionId = data.session_id || data.call_id;
+  if (!sessionId) return;
+  const h = data.sip_headers;
+  const call = new LiveCall({
+    sessionId,
+    callSid: sipHeader(h, 'X-FD-CallSid') || sessionId,
+    callerNumber: sipHeader(h, 'X-FD-Caller'),
+    clubId: sipHeader(h, 'X-FD-Club'),
+    mode: sipHeader(h, 'X-FD-Mode'),
+    llm,
+    log,
+  });
+  call.start().catch((err) => log.error?.({ err: err.message }, 'gpt-live call failed'));
+}
+
+export class LiveCall {
+  constructor({ sessionId, callSid, callerNumber, clubId, mode, llm, log = console, connect }) {
+    this.sessionId = sessionId;
+    this.callSid = callSid;
+    this.mode = mode;
+    this.log = log;
+    this.connect = connect ?? ((url, opts) => new WebSocket(url, opts));
+    this.conv = new Conversation({
+      callSid, callerNumber, presetClubId: knowledge.clubs[clubId] ? clubId : null,
+      mode: mode || null, llm, engine: 'gpt-live',
+    });
+    this.callerBuf = '';
+    this.voiceBuf = '';
+    this.running = Promise.resolve();
+    this.lastVoiceAt = 0;
+    this.ended = false;
+    this.n = 0;
+  }
+
+  async start() {
+    await api(`/${this.sessionId}/accept`, {
+      session: {
+        type: 'live',
+        model: config.liveModel,
+        instructions: voiceInstructions(),
+        input: [{ role: 'developer', content: [{ type: 'input_text', text: greetingInput(this.mode) }] }],
+        audio: { output: { voice: config.liveVoice } },
+        delegation: { type: 'client', acknowledgement_delay_ms: 800 },
+      },
+    });
+    this.conv.prewarm();
+    this.attach();
+  }
+
+  attach() {
+    const ws = this.connect(`wss://api.openai.com/v1/live/sessions/${this.sessionId}/attach`, {
+      headers: { Authorization: `Bearer ${config.openaiApiKey}` },
+    });
+    this.ws = ws;
+    ws.on('message', (raw) => {
+      let ev;
+      try { ev = JSON.parse(raw.toString()); } catch { return; }
+      this.onEvent(ev);
+    });
+    ws.on('close', () => this.finish('socket closed'));
+    ws.on('error', (err) => this.log.error?.({ err: err.message }, 'gpt-live socket error'));
+  }
+
+  send(obj) {
+    if (this.ws?.readyState === 1) this.ws.send(JSON.stringify({ event_id: `fd_${++this.n}`, ...obj }));
+  }
+
+  onEvent(ev) {
+    switch (ev.type) {
+      case 'session.input_transcript.delta':
+        this.callerBuf += ev.delta || '';
+        break;
+      case 'session.output_transcript.delta':
+        this.voiceBuf += ev.delta || '';
+        this.lastVoiceAt = Date.now();
+        break;
+      case 'session.delegation.created':
+        this.delegate(ev.delegation?.id);
+        break;
+      case 'session.closed':
+        this.finish('session closed');
+        break;
+      case 'error':
+        this.log.error?.({ err: ev.error?.message }, 'gpt-live error event');
+        break;
+      default:
+    }
+  }
+
+  // Turn what was said since the last delegation into one caller turn for Claude.
+  takeTurnText() {
+    const caller = this.callerBuf.replace(/\s+/g, ' ').trim();
+    const voice = this.voiceBuf.replace(/\s+/g, ' ').trim();
+    this.callerBuf = '';
+    this.voiceBuf = '';
+    const parts = [];
+    if (voice) parts.push(`(The voice assistant said: "${voice}")`);
+    parts.push(caller || '(The caller\'s words were not caught clearly.)');
+    return parts.join('\n');
+  }
+
+  delegate(delegationId) {
+    if (!delegationId || this.ended) return;
+    const text = this.takeTurnText();
+    const prev = this.running;
+    this.running = (async () => {
+      await prev;
+      if (this.ended) return;
+      const t0 = Date.now();
+      let reply = '';
+      try {
+        const { action } = await this.conv.respond(text, { onText: (d) => { reply += d; } });
+        console.log('TIMING', JSON.stringify({ engine: 'gpt-live', claudeMs: Date.now() - t0, chars: reply.length }));
+        const content = reply.trim() || (action ? '' : 'Sorry, could you say that one more time?');
+        const sentAt = Date.now();
+        if (content) this.send({ type: 'session.commentary.append', delegation_id: delegationId, content });
+        if (action) await this.endWith(action, sentAt);
+      } catch (err) {
+        this.log.error?.({ err: err.message }, 'claude turn failed');
+        this.send({ type: 'session.commentary.append', delegation_id: delegationId,
+          content: 'Sorry, I\'m having trouble right now. Please call back during staffed hours or visit f d gyms dot com.' });
+      }
+    })();
+  }
+
+  // Let the last sentence play, then hang up the OpenAI leg. Twilio's <Dial> action then
+  // runs the transfer (pending action) or ends the call.
+  async endWith(action, sentAt) {
+    this.ended = true;
+    if (action.type === 'transfer') setPendingAction(this.callSid, action);
+    const deadline = sentAt + 20_000;
+    await new Promise((resolve) => {
+      const tick = () => {
+        const spokeSince = this.lastVoiceAt > sentAt;
+        const quiet = Date.now() - this.lastVoiceAt > 1500;
+        if ((spokeSince && quiet) || Date.now() > deadline) return resolve();
+        setTimeout(tick, 250);
+      };
+      setTimeout(tick, 1000);
+    });
+    try { await api(`/${this.sessionId}/hangup`); } catch (err) { this.log.error?.({ err: err.message }, 'gpt-live hangup failed'); }
+  }
+
+  finish(reason) {
+    if (this.finished) return;
+    this.finished = true;
+    this.ended = true;
+    this.conv.finish({ endedWith: reason, engine: 'gpt-live' }).catch(() => {});
+    try { this.ws?.close(); } catch { /* already closed */ }
+  }
+}
