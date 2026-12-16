@@ -62,7 +62,7 @@ test('incoming call returns ConversationRelay TwiML with AI + recording disclosu
   const xml = await post('/voice/incoming', { CallSid: 'CA1', From: '+16015559876', To: '+16015550000' });
   assert.match(xml, /<ConversationRelay url="wss:\/\/voice.example.com\/relay"/);
   assert.match(xml, /ttsProvider="ElevenLabs"/);
-  assert.match(xml, /virtual assistant\. This call is recorded\. How can I help/);
+  assert.match(xml, /Lily, an AI assistant\. This call is recorded\. How can I help/);
   assert.match(xml, /<Connect action="https:\/\/voice.example.com\/voice\/after-ai">/);
 });
 
@@ -188,7 +188,6 @@ test('AI leg listens for Spanish and English', async () => {
   const xml = await post('/voice/incoming', { CallSid: 'CA9', From: '+16015550123', To: '+16016749464' });
   assert.match(xml, /transcriptionLanguage="multi"/);
   assert.match(xml, /<Language code="es-US"/);
-  assert.match(xml, /Hablamos español/);
 });
 
 test('send_text says unavailable while texting is off', async () => {

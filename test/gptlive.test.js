@@ -96,7 +96,7 @@ test('a delegation runs Claude and hands its reply back to the voice', async () 
   await call.start();
   assert.match(fetches[0].url, /\/v1\/live\/sessions\/sess_1\/accept$/);
   assert.equal(fetches[0].body.session.delegation.type, 'client');
-  assert.match(fetches[0].body.session.input[0].content[0].text, /virtual assistant\. This call is recorded\. How can I help/);
+  assert.match(fetches[0].body.session.input[0].content[0].text, /Lily, an AI assistant\. This call is recorded\. How can I help/);
 
   ws.emit('message', JSON.stringify({ type: 'session.output_transcript.delta', delta: 'Which club?' }));
   ws.emit('message', JSON.stringify({ type: 'session.input_transcript.delta', delta: 'Laurel. How much is ' }));
