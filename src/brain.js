@@ -18,7 +18,7 @@ const STATIC_PROMPT = staticSystemPrompt();
 // The live website copy changes only when it is refreshed, so it caches between refreshes.
 function websiteBlock() {
   const w = websiteSnapshot();
-  const promos = w.promoText ? `\n\n## Marketing notes and promotions from the Fitness Depot team (live copy)\nThese are Fitness Depot's own promotion documents. Use them for specials running today only; ignore past and future ones. If they disagree with the website on a price, give the website figure.\n\n${w.promoText}` : '';
+  const promos = '';
   if (!w.text) return '## fdgyms.com\nThe website copy is not available right now. Answer only from the information above.' + promos;
   if (false) return '## fdgyms.com\nThe website copy is not available right now. Answer only from the information above.';
   return `## fdgyms.com pages (live copy, read ${w.fetchedAt.toISOString().slice(0, 16)} UTC)\nThis is Fitness Depot's own public website. Use it for amenities, current specials, membership prices and club details. Desk hours for the staffed-now logic come from the Clubs section above; if a page shows different desk hours, say the hours from the Clubs section and suggest checking the club's page. On the club pages, when two joining fees appear back to back (for example "$50 JOINING FEE" then "$20 JOINING FEE"), the first is the regular price shown crossed out and the second is the current special price; quote the special.\n\n${w.text}${promos}`;

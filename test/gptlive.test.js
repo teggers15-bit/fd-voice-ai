@@ -168,7 +168,21 @@ test('prompt keeps her on task and pushes one relevant offer', async () => {
 
 test('promo sheet links are read as all tabs; table cells stay separated', async () => {
   const { promoFetchUrl, htmlToText } = await import('../src/website.js');
-  assert.equal(promoFetchUrl('https://docs.google.com/spreadsheets/d/abc-1/edit?usp=sharing'), 'https://docs.google.com/spreadsheets/d/abc-1/htmlview');
+  assert.equal(promoFetchUrl('https://docs.google.com/spreadsheets/d/abc-1/edit?usp=sharing'), 'https://docs.google.com/spreadsheets/d/abc-1/gviz/tq?tqx=out:csv');
   assert.equal(promoFetchUrl('https://docs.google.com/document/d/xyz/edit'), 'https://docs.google.com/document/d/xyz/export?format=txt');
   assert.match(htmlToText('<table><tr><td>New Years</td><td>January</td></tr></table>'), /New Years \| January/);
+});
+
+test('promo sheet rows: only promos running today are passed to the assistant', async () => {
+  const { parseCsv, promoRunsOn } = await import('../src/website.js');
+  const csv = '"Month","Dates","Price","Terms","Who qualifies","Clubs",""\n"December","12/1-12/31","$20 join fee","Join for $20, two weeks free","New members","All clubs",""\n"December","12/21-12/31","$359.99 PIF","1 year","New members","All clubs",""\n"January","1/04-1/31","$20.27 join fee","x","New members","All clubs",""\n"March","3/01/3/29","Lucky 17","x","New members","All clubs",""';
+  const rows = parseCsv(csv);
+  assert.equal(rows.length, 4);
+  assert.equal(rows[0].Price, '$20 join fee');
+  const dec16 = new Date(2026, 11, 16);
+  assert.deepEqual(rows.filter((r) => promoRunsOn(r, dec16)).map((r) => r.Price), ['$20 join fee']);
+  assert.deepEqual(rows.filter((r) => promoRunsOn(r, new Date(2026, 11, 22))).map((r) => r.Price), ['$20 join fee', '$359.99 PIF']);
+  assert.deepEqual(rows.filter((r) => promoRunsOn(r, new Date(2027, 0, 2))).map((r) => r.Price), []);
+  assert.deepEqual(rows.filter((r) => promoRunsOn(r, new Date(2027, 0, 10))).map((r) => r.Price), ['$20.27 join fee']);
+  assert.deepEqual(rows.filter((r) => promoRunsOn(r, new Date(2027, 2, 17))).map((r) => r.Price), ['Lucky 17']);
 });

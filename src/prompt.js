@@ -1,5 +1,6 @@
 import { config, knowledge, guessClubFromNumber } from './config.js';
 import { isStaffed, localNow } from './hours.js';
+import { promosRunningOn, websiteSnapshot } from './website.js';
 
 export function welcomeGreeting({ mode } = {}) {
   if (mode === 'transfer_failed') {
@@ -82,6 +83,18 @@ ${clubBlock()}${pricing}`;
 }
 
 // Per-call context: current time, which clubs are staffed right now, caller number.
+// Specials from the marketing team's promo sheet that are running today (club-local date).
+// Only today's are passed in, so the assistant can't mention past or future ones.
+function promoLine() {
+  if (!websiteSnapshot().promoRows) return '';
+  const parts = new Intl.DateTimeFormat('en-US', { timeZone: knowledge.timezone, year: 'numeric', month: 'numeric', day: 'numeric' }).formatToParts(new Date());
+  const get = (t) => Number(parts.find((x) => x.type === t).value);
+  const running = promosRunningOn(new Date(get('year'), get('month') - 1, get('day')));
+  if (!running.length) return 'Promotions from the marketing team running today: none. Use only the specials on the website pages.';
+  return 'Promotions from the marketing team running today (these are current; mention only these, with exact terms):\n' + running
+    .map((r) => `- ${Object.entries(r).map(([k, v]) => `${k}: ${v}`).join('; ')}`).join('\n');
+}
+
 export function dynamicContext({ callerNumber, callerCity, presetClubId } = {}) {
   const now = localNow(knowledge.timezone);
   const staffed = Object.entries(knowledge.clubs)
@@ -92,6 +105,7 @@ export function dynamicContext({ callerNumber, callerCity, presetClubId } = {}) 
   return [
     `Current time at the clubs: ${now.label} (Central).`,
     `Front desk status: ${staffed}.`,
+    promoLine(),
     last4 ? `Caller is calling from a number ending in ${last4}.` : 'Caller ID is not available.',
     presetClubId ? `This call came in for the ${knowledge.clubs[presetClubId]?.name} club.` : '',
     !presetClubId && guess?.clubs.length ? `Likely club (educated guess from the caller's number, which was first issued in ${guess.town}): ${guess.clubs.map((id) => knowledge.clubs[id].name).join(' or ')}. Confirm before using it.` : '',
