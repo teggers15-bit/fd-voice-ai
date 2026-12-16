@@ -22,7 +22,7 @@ export const config = {
   recordCalls: bool(process.env.RECORD_CALLS, true),
   quotePrices: bool(process.env.QUOTE_PRICES, true),
   websiteBase: (process.env.WEBSITE_BASE ?? 'https://fdgyms.com').replace(/\/$/, ''),
-  websiteRefreshHours: Number(process.env.WEBSITE_REFRESH_HOURS || 6),
+  websiteRefreshHours: Number(process.env.WEBSITE_REFRESH_HOURS || 24),
   notifySmsTo: process.env.NOTIFY_SMS_TO || '',
   notifySmsFrom: process.env.NOTIFY_SMS_FROM || '',
   messagingServiceSid: process.env.TWILIO_MESSAGING_SERVICE_SID || '',
@@ -41,7 +41,7 @@ export const config = {
   // all voices during testing; set GPT_LIVE_VOICES to empty (and GPT_LIVE_VOICE to the pick) to stop.
   liveVoices: (process.env.GPT_LIVE_VOICES ?? 'marin,quartz,ripple,vesper,willow,stone,gleam,meridian,delta,cinder,beacon').split(',').map((v) => v.trim()).filter(Boolean),
   // Extra marketing sources (published Google Doc/Sheet links etc.), re-read with the website.
-  promoUrls: (process.env.PROMO_URLS || '').split(',').map((v) => v.trim()).filter(Boolean),
+  promoUrls: (process.env.PROMO_URLS ?? 'https://docs.google.com/spreadsheets/d/1PTMxEkqSXAGPHA8mpv19fqPubov4vBw2BFTisJNJkSY/edit').split(',').map((v) => v.trim()).filter(Boolean),
   // Full SIP URI override, if Twilio needs different transport settings.
   liveSipUri: process.env.GPT_LIVE_SIP_URI || '',
   logDir: process.env.LOG_DIR || path.join(root, 'logs'),

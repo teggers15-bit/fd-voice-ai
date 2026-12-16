@@ -165,3 +165,10 @@ test('prompt keeps her on task and pushes one relevant offer', async () => {
   assert.match(p, /Do not discuss religion, politics/);
   assert.match(p, /lead generation/);
 });
+
+test('promo sheet links are read as all tabs; table cells stay separated', async () => {
+  const { promoFetchUrl, htmlToText } = await import('../src/website.js');
+  assert.equal(promoFetchUrl('https://docs.google.com/spreadsheets/d/abc-1/edit?usp=sharing'), 'https://docs.google.com/spreadsheets/d/abc-1/htmlview');
+  assert.equal(promoFetchUrl('https://docs.google.com/document/d/xyz/edit'), 'https://docs.google.com/document/d/xyz/export?format=txt');
+  assert.match(htmlToText('<table><tr><td>New Years</td><td>January</td></tr></table>'), /New Years \| January/);
+});

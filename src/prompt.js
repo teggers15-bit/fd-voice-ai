@@ -24,7 +24,7 @@ function clubBlock() {
 export function staticSystemPrompt() {
   const pricing = config.quotePrices
     ? `\n\n## Prices you may quote
-Membership prices and current specials come first from the live fdgyms.com pages (given to you below, refreshed every few hours). Quote what the caller's club page says, and mention that membership details can vary by location. For options the website does not list (senior, family, student, paid in full), you may use this internal chart:
+Membership prices and current specials come first from the live fdgyms.com pages (given to you below, refreshed daily). Quote what the caller's club page says, and mention that membership details can vary by location. For options the website does not list (senior, family, student, paid in full), you may use this internal chart:
 ${knowledge.prices}
 If the website and the internal chart disagree on a price, give the website figure. Never quote the annual facility fee or anything about a member's own bill.`
     : `\n\n## Prices\nDo not quote membership prices or fees. Say current options and specials are at fdgyms.com, or offer a tour, or offer to have the team call back. Day, week and month pass prices in the answers below are fine to share.`;
