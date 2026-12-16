@@ -37,6 +37,11 @@ export const config = {
   openaiWebhookSecret: process.env.OPENAI_WEBHOOK_SECRET || '',
   liveModel: process.env.GPT_LIVE_MODEL || 'gpt-live-1.1',
   liveVoice: process.env.GPT_LIVE_VOICE || 'marin',
+  // Comma list of voices to rotate through, one per call, so Tyler can audition them. Defaults to
+  // all voices during testing; set GPT_LIVE_VOICES to empty (and GPT_LIVE_VOICE to the pick) to stop.
+  liveVoices: (process.env.GPT_LIVE_VOICES ?? 'marin,quartz,ripple,vesper,willow,stone,gleam,meridian,delta,cinder,beacon').split(',').map((v) => v.trim()).filter(Boolean),
+  // Extra marketing sources (published Google Doc/Sheet links etc.), re-read with the website.
+  promoUrls: (process.env.PROMO_URLS || '').split(',').map((v) => v.trim()).filter(Boolean),
   // Full SIP URI override, if Twilio needs different transport settings.
   liveSipUri: process.env.GPT_LIVE_SIP_URI || '',
   logDir: process.env.LOG_DIR || path.join(root, 'logs'),
@@ -54,13 +59,25 @@ export function loadKnowledge(dir = config.knowledgeDir) {
 }
 
 // Educated guess at the caller's club from where their number was first issued (NPA-NXX).
-export function guessClubFromNumber(number) {
+// Twilio sends the town the number was issued in (FromCity, from the carrier's rate center), which
+// also covers cell numbers. The offline prefix table is the fallback when Twilio doesn't send it.
+export function guessClubFromNumber(number, city = '') {
+  const townClubs = knowledge.callerArea?.townClubs || {};
+  const norm = (t) => String(t || '').toLowerCase().replace(/\./g, '').replace(/\s+/g, ' ').trim();
+  const byName = Object.fromEntries(Object.keys(townClubs).map((t) => [norm(t), t]));
   const m = /^\+1(\d{6})\d{4}$/.exec(number || '');
-  if (!m) return null;
-  const town = knowledge.callerArea?.prefixes?.[m[1]];
-  if (!town) return null;
-  const clubs = (knowledge.callerArea.townClubs?.[town] || []).filter((id) => knowledge.clubs[id]);
-  return clubs.length ? { town, clubs } : null;
+  const candidates = [city, m && knowledge.callerArea?.prefixes?.[m[1]]].filter(Boolean);
+  for (const c of candidates) {
+    const town = byName[norm(c)];
+    const clubs = (townClubs[town] || []).filter((id) => knowledge.clubs[id]);
+    if (clubs.length) return { town, clubs };
+  }
+  // A town we have no mapping for: still pass it on so the assistant can pick the nearest club.
+  return candidates.length ? { town: titleCase(candidates[0]), clubs: [] } : null;
+}
+
+function titleCase(t) {
+  return String(t).toLowerCase().replace(/\b[a-z]/g, (c) => c.toUpperCase());
 }
 
 export const knowledge = loadKnowledge();

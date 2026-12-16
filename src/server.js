@@ -38,21 +38,22 @@ export function buildServer({ llm } = {}) {
     return { ok: true, model: config.model, clubs: Object.keys(knowledge.clubs).length,
       website: w.fetchedAt ? { readAt: w.fetchedAt.toISOString(), chars: w.text.length } : 'not read yet',
       texting: config.smsEnabled ? 'on' : 'off', quotePrices: config.quotePrices,
-      voice: liveEnabled() ? `gpt-live (${config.liveModel}, ${config.liveVoice})` : 'elevenlabs (relay)' };
+      voice: liveEnabled() ? `gpt-live (${config.liveModel}, ${config.liveVoices.length ? `audition: ${config.liveVoices.join(', ')}` : config.liveVoice})` : 'elevenlabs (relay)',
+      promoSources: config.promoUrls.length };
   });
 
   // Twilio number's "A call comes in" webhook.
   app.post('/voice/incoming', async (req, reply) => {
     const b = req.body || {};
     const clubId = forwardedMap[b.ForwardedFrom] || forwardedMap[b.To] || '';
-    if (liveEnabled()) return twiml(reply, liveDialTwiml({ callSid: b.CallSid, from: b.From, clubId }));
+    if (liveEnabled()) return twiml(reply, liveDialTwiml({ callSid: b.CallSid, from: b.From, city: b.FromCity || b.CallerCity || '', clubId }));
     return twiml(reply, aiLegTwiml({ clubId, greeting: welcomeGreeting() }));
   });
 
   // Back into the AI (after a transfer nobody answered).
   app.post('/voice/ai', async (req, reply) => {
     const { mode = '', clubId = '' } = req.query;
-    if (liveEnabled()) return twiml(reply, liveDialTwiml({ callSid: req.body?.CallSid, from: req.body?.From, clubId, mode }));
+    if (liveEnabled()) return twiml(reply, liveDialTwiml({ callSid: req.body?.CallSid, from: req.body?.From, city: req.body?.FromCity || '', clubId, mode }));
     return twiml(reply, aiLegTwiml({ clubId, mode, greeting: welcomeGreeting({ mode }) }));
   });
 

@@ -9,7 +9,7 @@
 import crypto from 'node:crypto';
 import WebSocket from 'ws';
 import twilio from 'twilio';
-import { config, knowledge } from './config.js';
+import { config, knowledge, guessClubFromNumber } from './config.js';
 import { Conversation } from './brain.js';
 import { setPendingAction } from './actions.js';
 import { forSpeech } from './relay.js';
@@ -25,7 +25,7 @@ export function liveEnabled() {
 }
 
 // TwiML: send the call to OpenAI over SIP. Our own details ride along as X- headers.
-export function liveDialTwiml({ callSid = '', from = '', clubId = '', mode = '' }) {
+export function liveDialTwiml({ callSid = '', from = '', city = '', clubId = '', mode = '' }) {
   const r = new VoiceResponse();
   const dial = r.dial({
     answerOnBridge: true,
@@ -37,7 +37,7 @@ export function liveDialTwiml({ callSid = '', from = '', clubId = '', mode = '' 
     } : {}),
   });
   const base = config.liveSipUri || `sip:${config.openaiProjectId}@sip.api.openai.com;transport=tls;secure=true`;
-  const headers = new URLSearchParams({ 'X-FD-CallSid': callSid, 'X-FD-Caller': from, 'X-FD-Club': clubId, 'X-FD-Mode': mode });
+  const headers = new URLSearchParams({ 'X-FD-CallSid': callSid, 'X-FD-Caller': from, 'X-FD-City': city, 'X-FD-Club': clubId, 'X-FD-Mode': mode });
   dial.sip(`${base}?${headers}`);
   return r.toString();
 }
@@ -90,16 +90,28 @@ Answer in the caller's language. If they speak Spanish, speak natural Latin Amer
 # Pronunciation
 The membership name is pronounced "Liv to Lead": "Liv" rhymes with "give", never like "alive". Your backend writes it as "Liv 2 Lead". Always say it that way, even if the caller says it differently.
 
+# Stay on task
+You are the receptionist. Be warm and cordial, and a quick "How are you doing?" is great, but keep the call about Fitness Depot. Never discuss religion, politics, news, personal beliefs or other unrelated topics, even if asked directly. Steer back in one friendly sentence ("Ha, I'll leave that one alone. What can I help you with at the gym?"). Don't let small talk run on.
+
 # Honesty
 If asked whether you are a real person, say plainly that you are an AI assistant.`;
 }
 
-function greetingInput(mode) {
+// One voice per call. With GPT_LIVE_VOICES set, rotate through the list so each test call
+// uses the next voice (audition mode); the greeting then names the voice.
+let voiceTurn = 0;
+export function pickVoice() {
+  if (!config.liveVoices.length) return config.liveVoice;
+  return config.liveVoices[voiceTurn++ % config.liveVoices.length];
+}
+
+function greetingInput(mode, voice = config.liveVoice) {
   if (mode === 'transfer_failed') {
     return 'Speak first, right away. Say: "Sorry, I couldn\'t reach anyone on the team right now. I can take a message and have someone call you back. What\'s your name?"';
   }
   const rec = config.recordCalls ? RECORDED : '';
-  return `Speak first, right away, with exactly this greeting and nothing else: "${GREETING}${rec} How can I help you today? Hablamos español."`;
+  const audition = config.liveVoices.length ? `Voice test: this is the ${voice} voice. ` : '';
+  return `Speak first, right away, with exactly this greeting and nothing else: "${audition}${GREETING}${rec} How can I help you today? Hablamos español."`;
 }
 
 async function api(path, body) {
@@ -141,6 +153,7 @@ export function handleLiveWebhook(event, { webhookId, llm, log = console } = {})
     sessionId,
     callSid: sipHeader(h, 'X-FD-CallSid') || sessionId,
     callerNumber: sipHeader(h, 'X-FD-Caller'),
+    callerCity: sipHeader(h, 'X-FD-City'),
     clubId: sipHeader(h, 'X-FD-Club'),
     mode: sipHeader(h, 'X-FD-Mode'),
     llm,
@@ -150,14 +163,14 @@ export function handleLiveWebhook(event, { webhookId, llm, log = console } = {})
 }
 
 export class LiveCall {
-  constructor({ sessionId, callSid, callerNumber, clubId, mode, llm, log = console, connect }) {
+  constructor({ sessionId, callSid, callerNumber, callerCity = '', clubId, mode, llm, log = console, connect }) {
     this.sessionId = sessionId;
     this.callSid = callSid;
     this.mode = mode;
     this.log = log;
     this.connect = connect ?? ((url, opts) => new WebSocket(url, opts));
     this.conv = new Conversation({
-      callSid, callerNumber, presetClubId: knowledge.clubs[clubId] ? clubId : null,
+      callSid, callerNumber, callerCity, presetClubId: knowledge.clubs[clubId] ? clubId : null,
       mode: mode || null, llm, engine: 'gpt-live',
     });
     this.callerBuf = '';
@@ -169,16 +182,29 @@ export class LiveCall {
   }
 
   async start() {
-    await api(`/${this.sessionId}/accept`, {
+    this.voice = pickVoice();
+    const guess = guessClubFromNumber(this.conv.callerNumber, this.conv.callerCity);
+    this.log.info?.({ callSid: this.callSid, voice: this.voice, callerCity: this.conv.callerCity || null,
+      guessTown: guess?.town || null, guessClubs: guess?.clubs || [] }, 'CALL_START');
+    const accept = (voice) => api(`/${this.sessionId}/accept`, {
       session: {
         type: 'live',
         model: config.liveModel,
         instructions: voiceInstructions(),
-        input: [{ role: 'developer', content: [{ type: 'input_text', text: greetingInput(this.mode) }] }],
-        audio: { output: { voice: config.liveVoice } },
+        input: [{ role: 'developer', content: [{ type: 'input_text', text: greetingInput(this.mode, voice) }] }],
+        audio: { output: { voice } },
         delegation: { type: 'client', acknowledgement_delay_ms: 800 },
       },
     });
+    try {
+      await accept(this.voice);
+    } catch (err) {
+      // An audition voice the API rejects should not drop the call: fall back to the default voice.
+      if (this.voice === config.liveVoice) throw err;
+      this.log.error?.({ err: err.message, voice: this.voice }, 'voice rejected, using default');
+      this.voice = config.liveVoice;
+      await accept(this.voice);
+    }
     this.conv.prewarm();
     activeCalls.add(this);
     this.attach();

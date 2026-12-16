@@ -143,3 +143,25 @@ test('caller area code and prefix give an educated club guess', async () => {
   assert.match(dynamicContext({ callerNumber: `+1${prefix}1234` }), /Likely club .*Laurel\. Confirm/);
   assert.equal(guessClubFromNumber('+12125551234'), null);
 });
+
+test('Twilio FromCity guesses the club for cell numbers the prefix table does not know', async () => {
+  const { guessClubFromNumber } = await import('../src/config.js');
+  const { dynamicContext } = await import('../src/prompt.js');
+  assert.deepEqual(guessClubFromNumber('+16019999999', 'HATTIESBURG').clubs, ['ellisville', 'laurel']);
+  assert.deepEqual(guessClubFromNumber('+16019999999', 'BAY ST LOUIS').clubs, ['picayune']);
+  assert.match(dynamicContext({ callerNumber: '+16019999999', callerCity: 'PICAYUNE' }), /Likely club .*Picayune\. Confirm/);
+  // Unknown town still reaches the assistant so it can pick the nearest club.
+  assert.match(dynamicContext({ callerNumber: '+16019999999', callerCity: 'SOMEWHERE' }), /first issued in Somewhere/);
+});
+
+test('SIP headers carry the caller town', async () => {
+  const { liveDialTwiml } = await import('../src/gptlive.js');
+  assert.match(liveDialTwiml({ callSid: 'CA1', from: '+16015550000', city: 'LAUREL' }), /X-FD-City=LAUREL/);
+});
+
+test('prompt keeps her on task and pushes one relevant offer', async () => {
+  const { staticSystemPrompt } = await import('../src/prompt.js');
+  const p = staticSystemPrompt();
+  assert.match(p, /Do not discuss religion, politics/);
+  assert.match(p, /lead generation/);
+});

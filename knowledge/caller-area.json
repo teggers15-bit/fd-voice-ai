@@ -112,6 +112,105 @@
   ],
   "Gulfport": [
    "wiggins"
+  ],
+  "Lucedale": [
+   "wiggins"
+  ],
+  "Leakesville": [
+   "wiggins",
+   "laurel"
+  ],
+  "Magee": [
+   "columbia",
+   "ellisville"
+  ],
+  "Mendenhall": [
+   "columbia"
+  ],
+  "Mount Olive": [
+   "ellisville",
+   "columbia"
+  ],
+  "Meadville": [
+   "mccomb"
+  ],
+  "Centreville": [
+   "mccomb"
+  ],
+  "Wesson": [
+   "mccomb"
+  ],
+  "Hazlehurst": [
+   "mccomb"
+  ],
+  "Philadelphia": [
+   "meridian"
+  ],
+  "Forest": [
+   "meridian"
+  ],
+  "Morton": [
+   "meridian"
+  ],
+  "Lauderdale": [
+   "meridian"
+  ],
+  "Petal": [
+   "ellisville",
+   "laurel"
+  ],
+  "Biloxi": [
+   "wiggins"
+  ],
+  "Saucier": [
+   "wiggins"
+  ],
+  "Long Beach": [
+   "wiggins"
+  ],
+  "Pass Christian": [
+   "wiggins",
+   "picayune"
+  ],
+  "Diamondhead": [
+   "picayune",
+   "wiggins"
+  ],
+  "Kiln": [
+   "picayune"
+  ],
+  "Waveland": [
+   "picayune"
+  ],
+  "Carriere": [
+   "picayune"
+  ],
+  "Slidell": [
+   "picayune"
+  ],
+  "Bogalusa": [
+   "picayune"
+  ],
+  "Pearl River": [
+   "picayune"
+  ],
+  "Kentwood": [
+   "mccomb"
+  ],
+  "Osyka": [
+   "mccomb"
+  ],
+  "Foxworth": [
+   "columbia"
+  ],
+  "Sandy Hook": [
+   "columbia"
+  ],
+  "Mize": [
+   "ellisville"
+  ],
+  "Bassfield": [
+   "columbia"
   ]
  },
  "prefixes": {

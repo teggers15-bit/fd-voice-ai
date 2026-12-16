@@ -29,7 +29,7 @@ export function htmlToText(html) {
 
 export async function refreshWebsite(fetchImpl = fetch) {
   const parts = [];
-  for (const p of PAGES) {
+  for (const p of config.websiteBase ? PAGES : []) {
     const url = `${config.websiteBase}/${p}`;
     try {
       const res = await fetchImpl(url, { headers: { 'user-agent': 'FitnessDepotPhoneAssistant/1.0' }, signal: AbortSignal.timeout(15000) });
@@ -39,13 +39,26 @@ export async function refreshWebsite(fetchImpl = fetch) {
       console.error('website fetch failed', url, err.message);
     }
   }
+  const promoParts = [];
+  for (const url of config.promoUrls) {
+    try {
+      const res = await fetchImpl(url, { headers: { 'user-agent': 'FitnessDepotPhoneAssistant/1.0' }, signal: AbortSignal.timeout(15000), redirect: 'follow' });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const body = await res.text();
+      const text = /<html/i.test(body) ? htmlToText(body) : body.trim();
+      promoParts.push(`### Source: ${url}\n${text.slice(0, 20000)}`);
+    } catch (err) {
+      console.error('promo fetch failed', url, err.message);
+    }
+  }
   // Keep the last good copy if this pull got nothing.
-  if (parts.length) snapshot = { text: parts.join('\n\n'), fetchedAt: new Date() };
+  if (parts.length) snapshot = { ...snapshot, text: parts.join('\n\n'), fetchedAt: new Date() };
+  if (promoParts.length) snapshot = { ...snapshot, promoText: promoParts.join('\n\n') };
   return snapshot;
 }
 
 export function startWebsiteRefresh() {
-  if (!config.websiteBase) return;
+  if (!config.websiteBase && !config.promoUrls.length) return;
   refreshWebsite();
   setInterval(refreshWebsite, config.websiteRefreshHours * 3600 * 1000).unref();
 }
