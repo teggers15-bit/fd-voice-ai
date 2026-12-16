@@ -11,7 +11,7 @@ export function localNow(timeZone, date = new Date()) {
   const dayKey = parts.weekday.toLowerCase().slice(0, 3);
   const hhmm = `${parts.hour}:${parts.minute}`;
   const label = new Intl.DateTimeFormat('en-US', {
-    timeZone, weekday: 'long', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit',
+    timeZone, weekday: 'long', month: 'long', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit',
   }).format(date);
   return { dayKey, hhmm, label };
 }
