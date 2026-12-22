@@ -12,7 +12,7 @@ process.env.PUBLIC_BASE_URL = 'https://voice.example.com';
 const { knowledge } = await import('../src/config.js');
 const tr = await import('../src/trainon.js');
 const { tools, staticSystemPrompt } = await import('../src/prompt.js');
-const { Conversation } = await import('../src/brain.js');
+const { Conversation, tourTimeProblem } = await import('../src/brain.js');
 
 const ok = (data, statusCode = 200) => ({ statusCode, message: 'OK', data, pagination: null, error: null });
 const requests = [];
@@ -108,7 +108,7 @@ test('a known caller is described to the assistant before its first turn, withou
 test('book_tour saves a new caller as a lead, then books the tour at the club', async () => {
   requests.length = 0;
   const llm = scriptedLlm([
-    toolUse('book_tour', { club_id: 'laurel', caller_name: 'Sam Smith', start_time: '2026-12-23T16:00', person_id: '' }),
+    toolUse('book_tour', { club_id: 'laurel', caller_name: 'Sam Smith', start_time: '2027-12-27T16:00', person_id: '' }),
     say("You're all set for Wednesday at 4."),
   ]);
   const conv = new Conversation({ callSid: 'CA2', callerNumber: '+16015550199', llm });
@@ -116,9 +116,9 @@ test('book_tour saves a new caller as a lead, then books the tour at the club', 
   const lead = requests.find((r) => r.path === '/leads');
   assert.deepEqual(lead.body, { locationId: 'tc-laurel', firstName: 'Sam', lastName: 'Smith', phone: '+16015550199', source: 'Phone call (AI assistant)' });
   const tour = requests.find((r) => r.path === '/tours');
-  assert.deepEqual(tour.body, { clientId: 'lead9', locationId: 'tc-laurel', startTime: '2026-12-23T16:00:00-06:00' });
+  assert.deepEqual(tour.body, { clientId: 'lead9', locationId: 'tc-laurel', startTime: '2027-12-27T16:00:00-06:00' });
   const result = llm.calls[1].messages.at(-1).content[0];
-  assert.match(result.content, /^booked for 2026-12-23 at 16:00 at Laurel/);
+  assert.match(result.content, /^booked for 2027-12-27 at 16:00 at Laurel/);
 });
 
 test('book_tour on a club that is not on TrainOn falls back to a tour request', async () => {
@@ -169,4 +169,13 @@ test('a slow or failing TrainOn never breaks the call', async () => {
   assert.equal(res.ok, false);
   assert.match(res.message, /ECONNREFUSED/);
   assert.deepEqual(await tr.lookupCaller('+16015550101'), []);
+});
+
+test('tours must fit in staffed hours and be in the future', () => {
+  const club = { name: 'Laurel', staffedHours: { mon: ['07:00', '20:00'] } };
+  const now = new Date('2026-12-22T18:00:00Z');
+  assert.equal(tourTimeProblem(club, '2026-12-28T19:30', now), null);
+  assert.match(tourTimeProblem(club, '2026-12-28T19:45', now), /outside Laurel's staffed hours/);
+  assert.match(tourTimeProblem(club, '2026-12-29T10:00', now), /outside/);
+  assert.match(tourTimeProblem(club, '2026-12-21T10:00', now), /already passed/);
 });

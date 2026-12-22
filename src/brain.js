@@ -197,6 +197,8 @@ export class Conversation {
     }
 
     if (block.name === 'book_tour') {
+      const when = tourTimeProblem(knowledge.clubs[input.club_id], input.start_time);
+      if (when) return { result: `not booked: ${when}` };
       let clientId = input.person_id && this.knownPeople.has(input.person_id) ? input.person_id : null;
       if (!clientId) {
         const lead = await createLead({ clubId: input.club_id, name: input.caller_name, phone: this.callerNumber });
@@ -248,4 +250,19 @@ export class Conversation {
   async finish(extra = {}) {
     await notify({ type: 'call_summary', callSid: this.callSid, callerId: this.callerNumber, transcript: this.transcript, ...extra });
   }
+}
+
+// Tours are 30 minutes inside the club's staffed hours, and never in the past.
+export function tourTimeProblem(club, startLocal, now = new Date()) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(startLocal || '');
+  if (!club || !m) return 'start_time must look like 2026-12-23T16:00.';
+  const day = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'][new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])).getUTCDay()];
+  const start = `${m[4]}:${m[5]}`;
+  const endMin = +m[4] * 60 + +m[5] + 30;
+  const end = `${String(Math.floor(endMin / 60)).padStart(2, '0')}:${String(endMin % 60).padStart(2, '0')}`;
+  const w = club.staffedHours?.[day];
+  if (!w || start < w[0] || end > w[1]) return `that's outside ${club.name}'s staffed hours. Offer a time when the desk is staffed.`;
+  const nowLocal = new Intl.DateTimeFormat('sv-SE', { timeZone: knowledge.timezone, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(now).replace(' ', 'T');
+  if (startLocal.slice(0, 16) <= nowLocal) return 'that time has already passed. Offer a later time.';
+  return null;
 }
