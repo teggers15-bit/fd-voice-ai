@@ -42,6 +42,15 @@ export const config = {
   liveVoices: (process.env.GPT_LIVE_VOICES ?? '').split(',').map((v) => v.trim()).filter(Boolean),
   // Extra marketing sources (published Google Doc/Sheet links etc.), re-read with the website.
   promoUrls: (process.env.PROMO_URLS ?? 'https://docs.google.com/spreadsheets/d/1PTMxEkqSXAGPHA8mpv19fqPubov4vBw2BFTisJNJkSY/edit').split(',').map((v) => v.trim()).filter(Boolean),
+  // TrainOn Partner API. Blank key = not connected (the assistant takes messages instead).
+  // Base URL defaults to TrainOn's staging copy (no texts or emails to real members).
+  trainonApiKey: process.env.TRAINON_API_KEY || '',
+  trainonBaseUrl: (process.env.TRAINON_BASE_URL || 'https://api.staging.dokploy.trainonapp.com').replace(/\/$/, ''),
+  // Optional pins when a TrainOn club name doesn't contain our club name: "laurel=id1,wiggins=id2".
+  trainonClubIds: Object.fromEntries((process.env.TRAINON_CLUB_IDS || '').split(',').map((v) => v.split('=').map((x) => x.trim())).filter(([k, v]) => k && v)),
+  // Let the assistant book tours, classes and courts (not just save leads). On by default once a key is set.
+  trainonBookings: bool(process.env.TRAINON_BOOKINGS, true),
+  trainonTimeoutMs: Number(process.env.TRAINON_TIMEOUT_MS || 5000),
   // Full SIP URI override, if Twilio needs different transport settings.
   liveSipUri: process.env.GPT_LIVE_SIP_URI || '',
   logDir: process.env.LOG_DIR || path.join(root, 'logs'),

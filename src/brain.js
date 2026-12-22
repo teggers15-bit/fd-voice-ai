@@ -7,6 +7,10 @@ import { staticSystemPrompt, dynamicContext, tools } from './prompt.js';
 import { notify } from './notify.js';
 import { websiteSnapshot } from './website.js';
 import { sendSms, smsReady, linkText } from './sms.js';
+import {
+  trainonReady, trainonBlock, trainonClubId, lookupCaller, callerContext, createLead, bookTour,
+  classSchedule, courtSlots, bookClass, bookCourt,
+} from './trainon.js';
 
 let sharedClient;
 function client() {
@@ -19,9 +23,9 @@ const STATIC_PROMPT = staticSystemPrompt();
 function websiteBlock() {
   const w = websiteSnapshot();
   const promos = '';
-  if (!w.text) return '## fdgyms.com\nThe website copy is not available right now. Answer only from the information above.' + promos;
-  if (false) return '## fdgyms.com\nThe website copy is not available right now. Answer only from the information above.';
-  return `## fdgyms.com pages (live copy, read ${w.fetchedAt.toISOString().slice(0, 16)} UTC)\nThis is Fitness Depot's own public website. Use it for amenities, current specials, membership prices and club details. Desk hours for the staffed-now logic come from the Clubs section above; if a page shows different desk hours, say the hours from the Clubs section and suggest checking the club's page. On the club pages, when two joining fees appear back to back (for example "$50 JOINING FEE" then "$20 JOINING FEE"), the first is the regular price shown crossed out and the second is the current special price; quote the special.\n\n${w.text}${promos}`;
+  if (!w.text) return [trainonBlock(), '## fdgyms.com\nThe website copy is not available right now. Answer only from the information above.'].filter(Boolean).join('\n\n') + promos;
+  const tr = trainonBlock();
+  return `${tr ? tr + '\n\n' : ''}## fdgyms.com pages (live copy, read ${w.fetchedAt.toISOString().slice(0, 16)} UTC)\nThis is Fitness Depot's own public website. Use it for amenities, current specials, membership prices and club details. Desk hours for the staffed-now logic come from the Clubs section above; if a page shows different desk hours, say the hours from the Clubs section and suggest checking the club's page. On the club pages, when two joining fees appear back to back (for example "$50 JOINING FEE" then "$20 JOINING FEE"), the first is the regular price shown crossed out and the second is the current special price; quote the special.\n\n${w.text}${promos}`;
 }
 
 const GPT_LIVE_NOTE = 'How this call works: a separate voice assistant talks with the caller and hands each real question to you. It speaks your reply in its own words, so keep replies short, plain and complete, and state every number, price, time and name exactly. Each turn you get what the caller said since your last reply, and sometimes what the voice assistant said in between. Transcripts can have small errors; read them sensibly.';
@@ -44,6 +48,20 @@ export class Conversation {
         ? '\nThe caller just tried to reach a team member and nobody picked up. You already apologized and asked for their name. Take a message.'
         : '') + (engine === 'gpt-live' ? `\n${GPT_LIVE_NOTE}` : '') },
     ];
+    // Look the caller up in TrainOn while the greeting plays; the answer joins the call context
+    // before Claude's first turn. Only person ids from this lookup can be booked for.
+    this.knownPeople = new Map();
+    this.callerLookup = trainonReady() && callerNumber ? lookupCaller(callerNumber) : null;
+  }
+
+  async #addCallerContext() {
+    if (!this.callerLookup) return;
+    const lookup = this.callerLookup;
+    this.callerLookup = null;
+    const people = await lookup;
+    for (const p of people) this.knownPeople.set(p.id, p);
+    this.system[2] = { ...this.system[2], text: `${this.system[2].text}\n${callerContext(people)}` };
+    console.log('TRAINON_CALLER', JSON.stringify({ callSid: this.callSid, matches: people.length, types: people.map((p) => p.type) }));
   }
 
   // Load the prompt cache while the greeting plays, so the caller's first answer isn't slow.
@@ -72,6 +90,7 @@ export class Conversation {
       callerText = `${this.pendingCallerText} ${callerText}`;
       this.pendingCallerText = null;
     }
+    await this.#addCallerContext();
     this.messages.push({ role: 'user', content: callerText });
     this.transcript.push({ who: 'caller', text: callerText });
 
@@ -158,9 +177,53 @@ export class Conversation {
     }
 
     if (block.name === 'take_message') {
+      // Save new callers as TrainOn leads too (an existing person is matched, never changed).
+      let lead = null;
+      if (trainonClubId(input.club_id) && input.callback_number) {
+        lead = await createLead({ clubId: input.club_id, name: input.caller_name, phone: input.callback_number });
+      }
       await notify({ type: input.kind, callSid: this.callSid, callerId: this.callerNumber, ...input,
-        clubName: knowledge.clubs[input.club_id]?.name ?? 'Unknown club' });
+        clubName: knowledge.clubs[input.club_id]?.name ?? 'Unknown club',
+        ...(lead ? { trainonClientId: lead.clientId ?? null, trainonError: lead.error ?? null } : {}) });
       return { result: 'Saved. The team will get it.' };
+    }
+
+    if (block.name === 'check_schedule') {
+      const out = input.kind === 'classes'
+        ? await classSchedule(input.club_id)
+        : await courtSlots(input.club_id, input.date);
+      if (out.error) return { result: `unavailable: ${out.error}. Don't guess a schedule; offer a tour or take a message.` };
+      return { result: out.lines.length ? out.lines.join('\n') : 'Nothing open in that window.' };
+    }
+
+    if (block.name === 'book_tour') {
+      let clientId = input.person_id && this.knownPeople.has(input.person_id) ? input.person_id : null;
+      if (!clientId) {
+        const lead = await createLead({ clubId: input.club_id, name: input.caller_name, phone: this.callerNumber });
+        if (lead.error) return { result: `not booked: ${lead.error}. Take a tour request with take_message instead.` };
+        clientId = lead.clientId;
+      }
+      const tour = await bookTour({ clubId: input.club_id, clientId, startLocal: input.start_time });
+      if (tour.error) {
+        const why = tour.status === 422 ? 'no one is available to host at that time, or the time has passed' : tour.error;
+        return { result: `not booked: ${why}. Offer another time during desk hours, or take a tour request with take_message.` };
+      }
+      await notify({ type: 'tour_booked', callSid: this.callSid, callerId: this.callerNumber, club_id: input.club_id,
+        clubName: knowledge.clubs[input.club_id]?.name, caller_name: input.caller_name, start: tour.startAt || input.start_time,
+        trainonClientId: clientId, tourId: tour.tourId });
+      return { result: `booked for ${input.start_time.replace('T', ' at ')} at ${knowledge.clubs[input.club_id]?.name}.` };
+    }
+
+    if (block.name === 'book_spot') {
+      if (!this.knownPeople.has(input.person_id)) {
+        return { result: 'not booked: only the person on file for this phone number can be booked by phone. Take a message instead.' };
+      }
+      const out = input.kind === 'class'
+        ? await bookClass({ classId: input.class_id, clientId: input.person_id })
+        : await bookCourt({ courtId: input.court_id, clientId: input.person_id, startTime: input.start_time, endTime: input.end_time });
+      if (out.error) return { result: `not booked: ${out.error}` };
+      await notify({ type: `${input.kind}_booked`, callSid: this.callSid, callerId: this.callerNumber, ...input, reservationId: out.reservationId });
+      return { result: out.already ? 'They were already booked in that class.' : 'booked.' };
     }
 
     if (block.name === 'send_text') {
