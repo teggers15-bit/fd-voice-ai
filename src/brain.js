@@ -8,7 +8,7 @@ import { notify } from './notify.js';
 import { websiteSnapshot } from './website.js';
 import { sendSms, smsReady, linkText } from './sms.js';
 import {
-  trainonReady, trainonBlock, trainonClubId, lookupCaller, callerContext, createLead, bookTour,
+  trainonReady, trainonIsStaging, trainonBlock, trainonClubId, lookupCaller, callerContext, createLead, bookTour,
   classSchedule, courtSlots, bookClass, bookCourt,
 } from './trainon.js';
 
@@ -29,6 +29,10 @@ function websiteBlock() {
 }
 
 const GPT_LIVE_NOTE = 'How this call works: a separate voice assistant talks with the caller and hands each real question to you. It speaks your reply in its own words, so keep replies short, plain and complete, and state every number, price, time and name exactly. Each turn you get what the caller said since your last reply, and sometimes what the voice assistant said in between. Transcripts can have small errors; read them sensibly.';
+
+const STAGING_NOTE = () => (trainonIsStaging()
+  ? " This is TrainOn's test system: tell the caller plainly it was a test booking that the club won't see, and offer to take a real tour request with take_message."
+  : '');
 
 const VALID_TOOLS = new Set(tools.map((t) => t.name));
 
@@ -213,7 +217,7 @@ export class Conversation {
       await notify({ type: 'tour_booked', callSid: this.callSid, callerId: this.callerNumber, club_id: input.club_id,
         clubName: knowledge.clubs[input.club_id]?.name, caller_name: input.caller_name, start: tour.startAt || input.start_time,
         trainonClientId: clientId, tourId: tour.tourId });
-      return { result: `booked for ${input.start_time.replace('T', ' at ')} at ${knowledge.clubs[input.club_id]?.name}.` };
+      return { result: `booked for ${input.start_time.replace('T', ' at ')} at ${knowledge.clubs[input.club_id]?.name}.${STAGING_NOTE()}` };
     }
 
     if (block.name === 'book_spot') {
@@ -225,7 +229,7 @@ export class Conversation {
         : await bookCourt({ courtId: input.court_id, clientId: input.person_id, startTime: input.start_time, endTime: input.end_time });
       if (out.error) return { result: `not booked: ${out.error}` };
       await notify({ type: `${input.kind}_booked`, callSid: this.callSid, callerId: this.callerNumber, ...input, reservationId: out.reservationId });
-      return { result: out.already ? 'They were already booked in that class.' : 'booked.' };
+      return { result: (out.already ? 'They were already booked in that class.' : 'booked.') + STAGING_NOTE() };
     }
 
     if (block.name === 'send_text') {

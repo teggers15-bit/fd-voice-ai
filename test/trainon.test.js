@@ -123,7 +123,7 @@ test('book_tour saves a new caller as a lead, then books the tour at the club', 
 
 test('book_tour on a club that is not on TrainOn falls back to a tour request', async () => {
   const llm = scriptedLlm([
-    toolUse('book_tour', { club_id: 'columbia', caller_name: 'Sam Smith', start_time: '2026-12-23T16:00', person_id: '' }),
+    toolUse('book_tour', { club_id: 'columbia', caller_name: 'Sam Smith', start_time: '2027-12-27T16:00', person_id: '' }),
     say('Let me take a tour request instead.'),
   ]);
   const conv = new Conversation({ callSid: 'CA3', callerNumber: '+16015550199', llm });
@@ -145,7 +145,7 @@ test('court openings come from TrainOn, and only the confirmed person on file ca
   assert.match(results[0], /Pickleball Court 1 \[court_id court1\]: 06:00 PM – 07:00 PM \[start 2026-12-23T18:00:00-06:00/);
   assert.doesNotMatch(results[0], /07:00 PM – 08:00 PM/);
   assert.match(results[1], /only the person on file/);
-  assert.equal(results[2], 'booked.');
+  assert.match(results[2], /^booked\. This is TrainOn's test system/);
   assert.deepEqual(requests.filter((r) => r.path === '/bookings/courts').map((r) => r.body.clientId), ['m1']);
 });
 

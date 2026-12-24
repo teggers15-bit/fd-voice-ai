@@ -10,6 +10,11 @@ const DAY_KEYS = { MONDAY: 'mon', TUESDAY: 'tue', WEDNESDAY: 'wed', THURSDAY: 't
 let fetchImpl = (...a) => fetch(...a);
 export function setTrainonFetch(f) { fetchImpl = f; }
 
+// TrainOn's staging copy: bookings there never reach a real club calendar.
+export function trainonIsStaging() {
+  return /staging|dokploy|\bdev\b/i.test(config.trainonBaseUrl);
+}
+
 export function trainonReady() {
   return Boolean(config.trainonApiKey);
 }

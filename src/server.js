@@ -8,7 +8,7 @@ import { aiLegTwiml, dialTwiml, whisperTwiml, hangupTwiml, takePendingAction } f
 import { handleRelaySocket } from './relay.js';
 import { notify } from './notify.js';
 import { startWebsiteRefresh, websiteSnapshot } from './website.js';
-import { startTrainonRefresh, trainonReady, trainonSnapshot } from './trainon.js';
+import { startTrainonRefresh, trainonReady, trainonIsStaging, trainonSnapshot } from './trainon.js';
 import { liveEnabled, liveDialTwiml, verifyOpenAIWebhook, handleLiveWebhook, endAllLiveCalls } from './gptlive.js';
 
 const twilioClient = config.twilioAccountSid && config.twilioAuthToken
@@ -41,7 +41,7 @@ export function buildServer({ llm } = {}) {
       texting: config.smsEnabled ? 'on' : 'off', quotePrices: config.quotePrices,
       voice: liveEnabled() ? `gpt-live (${config.liveModel}, ${config.liveVoices.length ? `audition: ${config.liveVoices.join(', ')}` : config.liveVoice})` : 'elevenlabs (relay)',
       promoSources: config.promoUrls.length,
-      trainon: trainonReady() ? { base: config.trainonBaseUrl.replace(/^https:\/\//, ''), bookings: config.trainonBookings,
+      trainon: trainonReady() ? { staging: trainonIsStaging(), base: config.trainonBaseUrl.replace(/^https:\/\//, ''), bookings: config.trainonBookings,
         clubs: Object.keys(trainonSnapshot().byOurId), readAt: trainonSnapshot().fetchedAt?.toISOString() ?? 'not read yet' } : 'not connected' };
   });
 
