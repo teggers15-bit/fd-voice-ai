@@ -137,12 +137,12 @@ For the clubs listed here, these desk hours replace the ones in the Clubs sectio
   for (const [ourId, tid] of Object.entries(state.byOurId)) {
     const tc = state.clubs.find((c) => c.id === tid);
     const lines = [`### ${knowledge.clubs[ourId].name} (club_id: ${ourId})`];
-    if (tc?.staffedHours?.length) lines.push(`Desk hours: ${hoursText(tc.staffedHours)}.${tc.open24Hours ? ' Members can get in 24/7.' : ''}`);
+    if (tc?.staffedHours?.some((d) => d.open?.length)) lines.push(`Desk hours: ${hoursText(tc.staffedHours)}.${tc.open24Hours ? ' Members can get in 24/7.' : ''}`);
     const plans = state.plans[ourId] || [];
     if (plans.length) lines.push('Plans sold online:', ...plans.map(planLine));
     const courts = state.courts[ourId] || [];
-    if (courts.length) lines.push(`Bookable courts: ${courts.map((c) => `${c.name}${c.activities?.length ? ` (${c.activities.map((a) => a.name).join(', ')})` : ''}, ${c.sessionMinutes}-minute sessions${c.feePerHour ? `, ${money(c.feePerHour)} an hour` : ', no court fee listed'}`).join('; ')}.`);
-    parts.push(lines.join('\n'));
+    if (courts.length) lines.push(`Bookable courts: ${courts.map((c) => `${c.name}${c.activities?.length ? ` (${c.activities.map((a) => a.name).join(', ')})` : ''}, ${c.sessionMinutes}-minute sessions${c.feePerHour ? `, ${money(c.feePerHour)} an hour` : ', fee not listed (don\'t say it\'s free)'}`).join('; ')}.`);
+    if (lines.length > 1) parts.push(lines.join('\n'));
   }
   return parts.join('\n\n');
 }
