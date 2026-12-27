@@ -24,3 +24,17 @@ export function isStaffed(club, timeZone, date = new Date()) {
 }
 
 export { DAYS };
+
+const DAY_NAMES = { mon: 'Monday', tue: 'Tuesday', wed: 'Wednesday', thu: 'Thursday', fri: 'Friday', sat: 'Saturday', sun: 'Sunday' };
+function spoken(hhmm) {
+  const [h, m] = hhmm.split(':').map(Number);
+  const h12 = h % 12 === 0 ? 12 : h % 12;
+  return `${h12}${m ? `:${String(m).padStart(2, '0')}` : ''} ${h < 12 || h === 24 ? 'AM' : 'PM'}`;
+}
+// "Monday 6 AM to 9 PM, ..., Sunday closed" from { mon: ['06:00','21:00'], ... }.
+export function staffedHoursText(staffedHours = {}) {
+  return Object.keys(DAY_NAMES).map((k) => {
+    const w = staffedHours[k];
+    return `${DAY_NAMES[k]} ${w ? `${spoken(w[0])} to ${spoken(w[1])}` : 'closed'}`;
+  }).join(', ');
+}

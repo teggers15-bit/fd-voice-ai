@@ -133,11 +133,10 @@ function planLine(p) {
 export function trainonBlock() {
   if (!state.fetchedAt || !Object.keys(state.byOurId).length) return '';
   const parts = [`## TrainOn (Fitness Depot's membership system, read ${state.fetchedAt.toISOString().slice(0, 16)} UTC)
-For the clubs listed here, these desk hours replace the ones in the Clubs section. Plan prices are before tax. For specials and joining-fee deals, the website pages and the marketing team's promotions win; if a regular price here disagrees with the website, give the website price.`];
+Desk hours from TrainOn are already in the call context. Plan prices are before tax. For specials and joining-fee deals, the website pages and the marketing team's promotions win; if a regular price here disagrees with the website, give the website price.`];
   for (const [ourId, tid] of Object.entries(state.byOurId)) {
     const tc = state.clubs.find((c) => c.id === tid);
     const lines = [`### ${knowledge.clubs[ourId].name} (club_id: ${ourId})`];
-    if (tc?.staffedHours?.some((d) => d.open?.length)) lines.push(`Desk hours: ${hoursText(tc.staffedHours)}.${tc.open24Hours ? ' Members can get in 24/7.' : ''}`);
     const plans = state.plans[ourId] || [];
     if (plans.length) lines.push('Plans sold online:', ...plans.map(planLine));
     const courts = state.courts[ourId] || [];
@@ -147,6 +146,7 @@ For the clubs listed here, these desk hours replace the ones in the Clubs sectio
   return parts.join('\n\n');
 }
 
+export const clubForCourt = (courtId) => Object.keys(state.courts).find((id) => state.courts[id].some((c) => c.id === courtId)) || null;
 export const trainonClubId = (ourId) => state.byOurId[ourId] || null;
 export const ourClubId = (trainonId) => state.byTrainonId[trainonId] || null;
 

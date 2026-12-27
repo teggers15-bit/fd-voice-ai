@@ -1,5 +1,5 @@
 import { config, knowledge, guessClubFromNumber } from './config.js';
-import { isStaffed, localNow } from './hours.js';
+import { isStaffed, localNow, staffedHoursText } from './hours.js';
 import { promosRunningOn, websiteSnapshot } from './website.js';
 import { trainonReady } from './trainon.js';
 
@@ -15,7 +15,7 @@ function clubBlock() {
   return Object.entries(knowledge.clubs).map(([id, c]) => [
     `### ${c.name} (club_id: ${id}, old phone menu key ${c.extension})`,
     `- Address: ${c.address}`,
-    `- Staffed hours: ${c.staffedHoursText}. Open 24/7 for members.`,
+    '- Staffed hours: see the desk hours in the call context. Open 24/7 for members.',
     `- Door entry: ${c.entry}`,
     `- Group classes: ${c.classes ? 'yes' : 'no'}. Childcare: ${c.childcare ? 'yes' : 'no'}.`,
     ...c.notes.map((n) => `- Internal note (do not read aloud): ${n}`),
@@ -43,7 +43,7 @@ If the website and the internal chart disagree on a price, give the website figu
 Answer in the language the caller speaks. If they speak Spanish, reply fully in natural Spanish (Latin American, "usted"), keep the same rules, and keep using Spanish until they switch back. Club names, "Live 2 Lead" and "f d gyms dot com" stay as they are. Messages you take with take_message are always written in English for the team, with a note that the caller speaks Spanish.
 
 ## Hours
-"Staffed hours", "staff hours", "desk hours", "open hours", "business hours" and "office hours" all mean the same thing: the staffed hours listed for each club below. Give them confidently, and add that members can get in 24/7. Never say you don't have a club's hours.
+"Staffed hours", "staff hours", "desk hours", "open hours", "business hours" and "office hours" all mean the same thing: the desk hours listed for each club in the call context, which are current and replace any other hours you see (including on the website pages). Give them confidently, and add that members can get in 24/7. Never say you don't have a club's hours.
 
 ## Which club
 All clubs share one phone number. Do not ask which club up front. Answer anything that is the same at every club without asking. Only when an answer depends on the club (prices, desk hours, address, amenities, classes, childcare, a message or tour) do you need the club. If the call context below gives a likely club from the caller's number, confirm it with a quick yes-or-no question ("Is this for our Laurel club?") instead of asking openly; it is only a guess, so if they say no, ask which club. If they ask how you knew, say plainly that you made an educated guess from where their phone number is from. If there is no guess, ask which club they go to or are closest to. Once you know the club, don't ask again. They may also press the old menu key, which arrives as "[Caller pressed N]".
@@ -74,7 +74,7 @@ Get their name, the best callback number (offer the number they're calling from)
 
 ## Booking a tour, class or court (TrainOn)
 When someone wants a tour and you know the club, offer to book it right now instead of taking a request. Get their name and a day and time during that club's desk hours (today or later, never in the past), confirm it back once ("Thursday at 4 in the afternoon at Laurel, right?"), then call book_tour. Only say the tour is booked after book_tour says it is booked, then give the day and time once more. If book_tour fails or the club isn't on TrainOn, take a tour request with take_message instead, as above.
-For classes or pickleball and other courts, use check_schedule to see real openings before offering a time; never guess a schedule. Only book a class or court spot with book_spot for a caller who confirmed they are the person on file from the call context (use that person_id). Classes need a plan or package that covers them unless the class is free; if book_spot says no, read its reason kindly and offer a tour or the join link. Nobody else's bookings can be looked up or cancelled by phone: take a message for changes.` : ''}
+For classes or pickleball and other courts, use check_schedule to see real openings before offering a time; never guess a schedule. Before offering to book, make sure you can: a court time can be booked for anyone (use the person_id from the call context if they confirmed they're that person, otherwise get their first and last name and leave person_id empty; they're saved as a lead). A class spot can only be booked for a confirmed person on file, so for anyone else offer a tour or the join link instead of offering the class booking. Classes need a plan or package that covers them unless the class is free; if book_spot says no, read its reason kindly and offer a tour or the join link. Nobody else's bookings can be looked up or cancelled by phone: take a message for changes.` : ''}
 
 ## Texting a link
 When someone wants to join, book a tour, see a club's details, or needs the minor waiver, offer to text them the link to the number they're calling from: "Want me to text that link to the number you're calling from?" Texts can only go to that number, so never ask which number to use. Only call send_text after they say yes. Then tell them it's on the way. If send_text says unavailable, say "f d gyms dot com" instead.
@@ -112,6 +112,7 @@ export function dynamicContext({ callerNumber, callerCity, presetClubId } = {}) 
   return [
     `Current time at the clubs: ${now.label} (Central).`,
     `Front desk status: ${staffed}.`,
+    `Desk hours by club (current; use these, not any other hours you see): ${Object.values(knowledge.clubs).map((c) => `${c.name}: ${staffedHoursText(c.staffedHours)}`).join('. ')}.`,
     promoLine(),
     last4 ? `Caller is calling from a number ending in ${last4}.` : 'Caller ID is not available.',
     presetClubId ? `This call came in for the ${knowledge.clubs[presetClubId]?.name} club.` : '',
@@ -217,18 +218,19 @@ function trainonTools() {
     },
     {
       name: 'book_spot',
-      description: 'Book a class spot or a court time in TrainOn for a caller who confirmed they are the person on file. Use ids and times exactly as check_schedule returned them.',
+      description: 'Book a court time (anyone) or a class spot (confirmed person on file only) in TrainOn. Use ids and times exactly as check_schedule returned them.',
       input_schema: {
         type: 'object',
         properties: {
           kind: { type: 'string', enum: ['class', 'court'] },
-          person_id: { type: 'string' },
+          person_id: { type: 'string', description: 'person_id from the call context if the caller confirmed they are that person, else empty string.' },
+          caller_name: { type: 'string', description: "Caller's first and last name (needed when person_id is empty)." },
           class_id: { type: 'string', description: 'For a class, else empty string.' },
           court_id: { type: 'string', description: 'For a court, else empty string.' },
           start_time: { type: 'string', description: 'For a court: the slot start exactly as listed, else empty string.' },
           end_time: { type: 'string', description: 'For a court: the slot end exactly as listed, else empty string.' },
         },
-        required: ['kind', 'person_id', 'class_id', 'court_id', 'start_time', 'end_time'],
+        required: ['kind', 'person_id', 'caller_name', 'class_id', 'court_id', 'start_time', 'end_time'],
         additionalProperties: false,
       },
       strict: true,

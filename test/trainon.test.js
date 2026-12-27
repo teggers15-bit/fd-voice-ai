@@ -11,7 +11,7 @@ process.env.PUBLIC_BASE_URL = 'https://voice.example.com';
 
 const { knowledge } = await import('../src/config.js');
 const tr = await import('../src/trainon.js');
-const { tools, staticSystemPrompt } = await import('../src/prompt.js');
+const { tools, staticSystemPrompt, dynamicContext } = await import('../src/prompt.js');
 const { Conversation, tourTimeProblem } = await import('../src/brain.js');
 
 const ok = (data, statusCode = 200) => ({ statusCode, message: 'OK', data, pagination: null, error: null });
@@ -63,9 +63,14 @@ test('TrainOn desk hours replace the static ones and show up with plans and cour
   assert.deepEqual(knowledge.clubs.laurel.staffedHours, { mon: ['07:00', '20:00'] });
   const block = tr.trainonBlock();
   assert.match(block, /Laurel \(club_id: laurel\)/);
-  assert.match(block, /Monday 7 AM to 8 PM, Sunday closed/);
   assert.match(block, /Live 2 Lead \(standard\): \$21\.99 bi weekly, enrollment fee \$50\.00, due at sign-up \$71\.99/);
   assert.match(block, /Pickleball Court 1 \(Pickleball\), 60-minute sessions/);
+});
+
+test('desk hours in the call context come from TrainOn and override every other source', () => {
+  const ctx = dynamicContext({});
+  assert.match(ctx, /Laurel: Monday 7 AM to 8 PM, Tuesday closed/);
+  assert.doesNotMatch(staticSystemPrompt(), /Monday through Thursday 6 AM to 9 PM/);
 });
 
 test('local club time converts to ISO with the right Central offset', () => {
@@ -135,8 +140,8 @@ test('court openings come from TrainOn, and only the confirmed person on file ca
   requests.length = 0;
   const llm = scriptedLlm([
     toolUse('check_schedule', { kind: 'courts', club_id: 'laurel', date: '2026-12-23' }),
-    toolUse('book_spot', { kind: 'court', person_id: 'someone-else', class_id: '', court_id: 'court1', start_time: '2026-12-23T18:00:00-06:00', end_time: '2026-12-23T19:00:00-06:00' }),
-    toolUse('book_spot', { kind: 'court', person_id: 'm1', class_id: '', court_id: 'court1', start_time: '2026-12-23T18:00:00-06:00', end_time: '2026-12-23T19:00:00-06:00' }),
+    toolUse('book_spot', { kind: 'class', person_id: 'someone-else', caller_name: '', class_id: 'c1', court_id: 'court1', start_time: '2026-12-23T18:00:00-06:00', end_time: '2026-12-23T19:00:00-06:00' }),
+    toolUse('book_spot', { kind: 'court', person_id: 'm1', caller_name: 'Jane Doe', class_id: '', court_id: 'court1', start_time: '2026-12-23T18:00:00-06:00', end_time: '2026-12-23T19:00:00-06:00' }),
     say('Booked, Court 1 at 6.'),
   ]);
   const conv = new Conversation({ callSid: 'CA4', callerNumber: '+16015550101', llm });
@@ -144,7 +149,7 @@ test('court openings come from TrainOn, and only the confirmed person on file ca
   const results = llm.calls.slice(1).map((c) => c.messages.at(-1).content[0].content);
   assert.match(results[0], /Pickleball Court 1 \[court_id court1\]: 06:00 PM – 07:00 PM \[start 2026-12-23T18:00:00-06:00/);
   assert.doesNotMatch(results[0], /07:00 PM – 08:00 PM/);
-  assert.match(results[1], /only the person on file/);
+  assert.match(results[1], /class spot can only be booked for the person on file/);
   assert.match(results[2], /^booked\. This is TrainOn's test system/);
   assert.deepEqual(requests.filter((r) => r.path === '/bookings/courts').map((r) => r.body.clientId), ['m1']);
 });
@@ -161,6 +166,19 @@ test('a message for a TrainOn club also saves the caller as a lead', async () =>
   assert.equal(lead.body.locationId, 'tc-wiggins');
   assert.equal(lead.body.firstName, 'Ana');
   assert.equal(lead.body.lastName, undefined);
+});
+
+test('a caller not on file can still book a court; they are saved as a lead first', async () => {
+  requests.length = 0;
+  const llm = scriptedLlm([
+    toolUse('book_spot', { kind: 'court', person_id: '', caller_name: 'Tyler Test', class_id: '', court_id: 'court1', start_time: '2026-12-23T18:00:00-06:00', end_time: '2026-12-23T19:00:00-06:00' }),
+    say('Booked.'),
+  ]);
+  const conv = new Conversation({ callSid: 'CA6', callerNumber: '+16015550177', llm });
+  await conv.respond('Book court 1 at 6, Tyler Test');
+  assert.equal(requests.find((r) => r.path === '/leads').body.locationId, 'tc-laurel');
+  assert.equal(requests.find((r) => r.path === '/bookings/courts').body.clientId, 'lead9');
+  assert.match(llm.calls[1].messages.at(-1).content[0].content, /^booked\./);
 });
 
 test('a slow or failing TrainOn never breaks the call', async () => {

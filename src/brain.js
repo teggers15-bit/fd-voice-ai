@@ -9,7 +9,7 @@ import { websiteSnapshot } from './website.js';
 import { sendSms, smsReady, linkText } from './sms.js';
 import {
   trainonReady, trainonIsStaging, trainonBlock, trainonClubId, lookupCaller, callerContext, createLead, bookTour,
-  classSchedule, courtSlots, bookClass, bookCourt,
+  classSchedule, courtSlots, bookClass, bookCourt, clubForCourt,
 } from './trainon.js';
 
 let sharedClient;
@@ -25,7 +25,7 @@ function websiteBlock() {
   const promos = '';
   if (!w.text) return [trainonBlock(), '## fdgyms.com\nThe website copy is not available right now. Answer only from the information above.'].filter(Boolean).join('\n\n') + promos;
   const tr = trainonBlock();
-  return `${tr ? tr + '\n\n' : ''}## fdgyms.com pages (live copy, read ${w.fetchedAt.toISOString().slice(0, 16)} UTC)\nThis is Fitness Depot's own public website. Use it for amenities, current specials, membership prices and club details. Desk hours for the staffed-now logic come from the Clubs section above; if a page shows different desk hours, say the hours from the Clubs section and suggest checking the club's page. On the club pages, when two joining fees appear back to back (for example "$50 JOINING FEE" then "$20 JOINING FEE"), the first is the regular price shown crossed out and the second is the current special price; quote the special.\n\n${w.text}${promos}`;
+  return `${tr ? tr + '\n\n' : ''}## fdgyms.com pages (live copy, read ${w.fetchedAt.toISOString().slice(0, 16)} UTC)\nThis is Fitness Depot's own public website. Use it for amenities, current specials, membership prices and club details. Desk hours come only from the call context; if a page shows different desk hours, ignore the page's. On the club pages, when two joining fees appear back to back (for example "$50 JOINING FEE" then "$20 JOINING FEE"), the first is the regular price shown crossed out and the second is the current special price; quote the special.\n\n${w.text}${promos}`;
 }
 
 const GPT_LIVE_NOTE = 'How this call works: a separate voice assistant talks with the caller and hands each real question to you. It speaks your reply in its own words, so keep replies short, plain and complete, and state every number, price, time and name exactly. Each turn you get what the caller said since your last reply, and sometimes what the voice assistant said in between. Transcripts can have small errors; read them sensibly.';
@@ -221,12 +221,21 @@ export class Conversation {
     }
 
     if (block.name === 'book_spot') {
-      if (!this.knownPeople.has(input.person_id)) {
-        return { result: 'not booked: only the person on file for this phone number can be booked by phone. Take a message instead.' };
+      let clientId = this.knownPeople.has(input.person_id) ? input.person_id : null;
+      if (!clientId && input.kind === 'class') {
+        return { result: 'not booked: a class spot can only be booked for the person on file for this phone number. Offer a tour or the join link instead.' };
+      }
+      if (!clientId) {
+        const clubId = clubForCourt(input.court_id);
+        if (!clubId) return { result: 'not booked: unknown court. Use a court_id from check_schedule.' };
+        if (!input.caller_name?.trim()) return { result: "not booked: ask for the caller's first and last name first." };
+        const lead = await createLead({ clubId, name: input.caller_name, phone: this.callerNumber });
+        if (lead.error) return { result: `not booked: ${lead.error}. Take a message instead.` };
+        clientId = lead.clientId;
       }
       const out = input.kind === 'class'
-        ? await bookClass({ classId: input.class_id, clientId: input.person_id })
-        : await bookCourt({ courtId: input.court_id, clientId: input.person_id, startTime: input.start_time, endTime: input.end_time });
+        ? await bookClass({ classId: input.class_id, clientId })
+        : await bookCourt({ courtId: input.court_id, clientId, startTime: input.start_time, endTime: input.end_time });
       if (out.error) return { result: `not booked: ${out.error}` };
       await notify({ type: `${input.kind}_booked`, callSid: this.callSid, callerId: this.callerNumber, ...input, reservationId: out.reservationId });
       return { result: (out.already ? 'They were already booked in that class.' : 'booked.') + STAGING_NOTE() };
