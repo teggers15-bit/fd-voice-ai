@@ -30,7 +30,7 @@ export const config = {
   messagingServiceSid: process.env.TWILIO_MESSAGING_SERVICE_SID || '',
   smsEnabled: bool(process.env.SMS_ENABLED, false),
   // n8n (or any) webhook that receives messages, tour requests, voicemails and call summaries.
-  notifyWebhookUrl: process.env.NOTIFY_WEBHOOK_URL || '',
+  notifyWebhookUrl: process.env.NOTIFY_WEBHOOK_URL ?? 'https://goredocean.app.n8n.cloud/webhook/fd-lily-calls', // n8n call log for the weekly report
   // Which voice runs the call: 'relay' (Twilio ConversationRelay + ElevenLabs) or 'gpt-live'
   // (OpenAI GPT-Live voice over SIP, Claude still decides every answer). Switch back by setting 'relay'.
   voiceEngine: (process.env.VOICE_ENGINE || 'relay').toLowerCase(),

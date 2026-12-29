@@ -48,7 +48,7 @@ function signingKeys() {
 
 export const webhookPublicKey = () => signingKeys()?.publicKeyB64 ?? null;
 
-async function postSigned(event) {
+export async function postSigned(event) {
   const k = signingKeys();
   const payload = JSON.stringify(event);
   for (let attempt = 0; attempt < 3; attempt++) {
@@ -61,12 +61,13 @@ async function postSigned(event) {
         body: JSON.stringify({ payload, ts, sig }),
         signal: AbortSignal.timeout(10000),
       });
-      if (res.ok) return;
+      if (res.ok) return { status: res.status, body: await res.text().catch(() => '') };
       console.error('notify webhook', res.status);
-      if (res.status < 500) return;
+      if (res.status < 500) return { status: res.status, body: await res.text().catch(() => '') };
     } catch (err) {
       console.error('notify webhook failed', err.message);
     }
     await new Promise((r) => setTimeout(r, 1000 * (attempt + 1)));
   }
+  return { status: 'failed' };
 }

@@ -6,7 +6,7 @@ import { config, knowledge } from './config.js';
 import { welcomeGreeting } from './prompt.js';
 import { aiLegTwiml, dialTwiml, whisperTwiml, hangupTwiml, takePendingAction } from './actions.js';
 import { handleRelaySocket } from './relay.js';
-import { notify, webhookPublicKey } from './notify.js';
+import { notify, webhookPublicKey, postSigned } from './notify.js';
 import { startWebsiteRefresh, websiteSnapshot } from './website.js';
 import { startTrainonRefresh, trainonReady, trainonIsStaging, trainonSnapshot } from './trainon.js';
 import { liveEnabled, liveDialTwiml, verifyOpenAIWebhook, handleLiveWebhook, endAllLiveCalls, liveCallCount } from './gptlive.js';
@@ -32,6 +32,15 @@ export function buildServer({ llm } = {}) {
     const sig = req.headers['x-twilio-signature'];
     const ok = sig && twilio.validateRequest(config.twilioAuthToken, sig, config.publicBaseUrl + req.url, req.body || {});
     if (!ok) return reply.code(403).send('bad signature');
+  });
+
+  // Sends one fixed, harmless test event to the call-log webhook (dated 2020, no real person) and shows the reply.
+  app.get('/notify-test', async () => {
+    if (!config.notifyWebhookUrl) return { ok: false, reason: 'no webhook url' };
+    const r = await postSigned({ eventId: 'server-test-1', type: 'message', at: '2020-01-01T12:00:00Z', club_id: 'laurel',
+      clubName: 'Laurel', kind: 'message', caller_name: 'Test Event', callback_number: '+10000000000',
+      message: 'Server signing test. Ignore.', caller_mood: 'calm' });
+    return { ok: r?.status === 200, ...r };
   });
 
   app.get('/health', async () => {
