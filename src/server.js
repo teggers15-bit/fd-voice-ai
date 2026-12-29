@@ -150,6 +150,10 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   startTrainonRefresh();
   app.listen({ port: config.port, host: '0.0.0.0' });
   process.on('SIGTERM', async () => {
+    // A deploy sends new calls to the new server first. Let calls already on this one finish on their own
+    // (up to DRAIN_SECONDS, which must stay under Render's shutdown delay), then end any left politely.
+    const until = Date.now() + config.drainSeconds * 1000;
+    while (liveCallCount() > 0 && Date.now() < until) await new Promise((r) => setTimeout(r, 1000));
     await endAllLiveCalls();
     process.exit(0);
   });
