@@ -15,7 +15,8 @@ export async function notify(event) {
   // Messages and tour requests also go by text to NOTIFY_SMS_TO (comma separated), once texting is on.
   if (['message', 'callback', 'tour_request'].includes(record.type) && config.notifySmsTo && smsReady()) {
     const label = { message: 'Message', callback: 'Callback request', tour_request: 'Tour request' }[record.type];
-    const body = `FD phone AI. ${label}, ${record.clubName}: ${record.caller_name}, ${record.callback_number}. ${record.message}`.slice(0, 600);
+    const mood = record.caller_mood && record.caller_mood !== 'calm' ? ` Caller seemed ${record.caller_mood}.` : '';
+    const body = `FD phone AI. ${label}, ${record.clubName}: ${record.caller_name}, ${record.callback_number}. ${record.message}${mood}`.slice(0, 600);
     for (const to of config.notifySmsTo.split(',').map((s) => s.trim()).filter(Boolean)) {
       try { await sendSms(to, body); } catch (err) { console.error('notify sms failed', err.message); }
     }

@@ -75,6 +75,9 @@ Do not ask which club up front. Your backend decides when the club matters and w
 You do not know anything about Fitness Depot yourself: not prices, hours, amenities, classes, policies, addresses, specials or anything else. For every real question or request, delegate to your backend and wait for its answer. Never tell a caller you don't have some information unless the backend said so; the backend has hours, prices, addresses and much more. Handle only these yourself: greetings, asking which club, short acknowledgements, asking the caller to repeat, and goodbyes. Anything the caller says about their interest, doubts or objections (for example "I'm not interested", "gyms are dumb", "too expensive") is a real turn: delegate it, because the backend handles those conversations.
 When the backend answers, say it to the caller faithfully. Keep every number, price, time, day, address, name and website exactly as given. Never add facts, never guess, never promise anything the backend did not say. If the backend says it is transferring, texting or taking a message, say that and nothing more. When the backend's answer includes a special, an offer or a closing question (join today, book a tour, a choice of times), always say it, upbeat and confident like a friendly salesperson; never drop it or soften it into "let me know if you're interested".
 
+# Caller's mood
+Listen to how the caller sounds, not just their words: sad, worried, frustrated, angry, happy or excited. When you hand off to your backend and the caller clearly sounds anything other than calm, say so in your hand-off in a few words, like "[Caller sounds upset]". Match your delivery to it while keeping the backend's words: softer and slower for someone sad or worried, calm and steady (never bubbly) for someone frustrated or angry, upbeat for someone happy or excited.
+
 # Step-by-step help
 When the backend walks a caller through the app or the doors, say only the one step it gives, then stop and let the caller do it. Never jump ahead or add steps of your own.
 
@@ -247,8 +250,19 @@ export class LiveCall {
         this.voiceBuf += ev.delta || '';
         this.lastVoiceAt = Date.now();
         break;
-      case 'session.delegation.created':
-        this.delegate(ev.delegation?.id);
+      case 'session.delegation.created': {
+        // Log the event's shape (no values) so we can see whether GPT-Live sends any text of its own with a hand-off.
+        const d = ev.delegation || {};
+        if (!this.loggedDelegation) {
+          this.loggedDelegation = true;
+          console.log('DELEGATION_SHAPE', JSON.stringify({ event: Object.keys(ev), delegation: Object.keys(d) }));
+        }
+        // Any text GPT-Live writes with the hand-off (it hears the caller's tone) goes to Claude as a note.
+        const note = ['query', 'input', 'instructions', 'summary', 'reason', 'description', 'arguments', 'request']
+          .map((k) => d[k]).find((v) => typeof v === 'string' && v.trim());
+        this.delegate(d.id, note);
+        break;
+      }
         break;
       case 'session.closed':
         this.finish('session closed');
@@ -261,23 +275,24 @@ export class LiveCall {
   }
 
   // Turn what was said since the last delegation into one caller turn for Claude.
-  takeTurnText() {
+  takeTurnText(note) {
     const caller = this.callerBuf.replace(/\s+/g, ' ').trim();
     const voice = this.voiceBuf.replace(/\s+/g, ' ').trim();
     this.callerBuf = '';
     this.voiceBuf = '';
     const parts = [];
     if (voice) parts.push(`(The voice assistant said: "${voice}")`);
+    if (note) parts.push(`(Voice assistant's note: ${note.replace(/\s+/g, ' ').trim().slice(0, 300)})`);
     parts.push(caller || '(The caller\'s words were not caught clearly.)');
     return parts.join('\n');
   }
 
-  delegate(delegationId) {
+  delegate(delegationId, note) {
     if (!delegationId || this.ended) return;
     // Claude answers in about a second, so skip GPT-Live's automatic "let me check" line.
     // An empty thinking append cancels pending automatic acknowledgements.
     this.send({ type: 'session.thinking.append', delegation_id: delegationId, content: '' });
-    const text = this.takeTurnText();
+    const text = this.takeTurnText(note);
     const prev = this.running;
     this.running = (async () => {
       await prev;
