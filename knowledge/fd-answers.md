@@ -4,6 +4,9 @@ Every line here comes from Fitness Depot's own documents. Sources:
 - [MIRANDA] Miranda's answers in "fitness-depot-faq-for-miranda" (July 27, 2026), built from 1,122 website tickets.
 - [ACCESS] "Member Access, Age Requirements & Guest Policy" (Oct 2026).
 - [T&P] "9.2.26 Fitness Depot Training & Procedures".
+- [TRAINON] "TrainOn Manual" (April 2026), Member App section.
+- [TYLER] Tyler, Dec 29 2026.
+- [FD100] FD100 team member test answer key ("100 Question Test Multiple Choice").
 - [DIRECTORY] Club directory in "Management Procedures Manual, 2026 Working Revision".
 If a question is not answered here, the assistant must not guess. It offers to take a message for the club's team.
 
@@ -37,13 +40,29 @@ If a question is not answered here, the assistant must not guess. It offers to t
 - Every club has tanning. Lay-down tanning comes with both Neighborhood and Live 2 Lead. Live 2 Lead adds stand-up hybrid and red light. Tanning is once every 24 hours, members only, and anyone under 18 needs a guardian's sign-off. Tanning and red light can be used the same day. Tanning is not sold on its own. [MIRANDA, T&P]
 - Group classes are at McComb and Picayune, included with Live 2 Lead. The schedule is on each club's page at fdgyms.com. [MIRANDA]
 - Childcare is at Columbia, Picayune and McComb. With Live 2 Lead the first child is free and each additional child is $10 every two weeks. [MIRANDA]
+- Wiggins has cryotherapy. The Wiggins page on fdgyms.com leaves it out; that page is wrong on this. [TYLER]
 - For personal training, the caller should reach the club's front desk. [MIRANDA]
 - Pickleball courts are reserved in the Fitness Depot Gym app (white background): Calendar at the bottom, the plus sign top right, Make a reservation, pick the club, Pickleball, then date, court and time. The door unlocks in the app 30 minutes before the reservation. [MIRANDA]
 
-## App and door trouble (general steps only)
-- Laurel and Ellisville members having app trouble may be in the wrong app. The current one has a white background with "Fitness Depot Gym" in black. Open it, tap Check In at the top right, then the plus sign under the barcode to unlock the doors. Bluetooth must be on and location set to Always. [MIRANDA]
-- Fingerprint clubs: wipe the finger and try again, or see the front desk during staffed hours. [MIRANDA]
-- If those steps do not work, the member should come by during staffed hours, or the assistant takes a message. [T&P]
+## Getting into the club after joining (app setup, step by step)
+These steps are for every club on TrainOn: Columbia, Ellisville, Laurel, McComb, Picayune and Wiggins. Meridian is still on the old system (fingerprint), see the end of this section.
+- Someone who joins online can use the app right away; they don't need to come in first. [TYLER]
+- Get the app: after sign-up, a download link is sent to the email they joined with. At the front desk they can also scan the member QR code. It's the "Fitness Depot Gym" app with a white background. [TRAINON, MIRANDA]
+- Log in: enter the phone number or email they joined with. A one-time code is texted or emailed; type it in. There's no password. [TRAINON]
+- Open the doors: tap Check In at the top right. The first time, tap "+ Add Doors" (or go to Settings) to add the doors. The phone must allow the app Bluetooth access, Bluetooth must be on, and location for the app should be set to Always. Standing at the door, tap the unlock icon. [TRAINON, T&P, MIRANDA]
+- Same Check In screen: the barcode number there is the code for tanning and HydroMassage, and the barcode is what the desk scans at check-in. [T&P]
+- Who gets doors in the app: every member 16 and over. Members 10 to 15 never get doors in the app and check in at the desk with staff every visit. [T&P]
+
+## When the app won't open the door
+Walk through these one at a time, waiting for the caller to try each:
+- If the app says Bluetooth and Location are required for Kisi door access: open the phone's settings, make sure Bluetooth is on and the Fitness Depot Gym app is allowed Bluetooth and Location, with location set to Always. [T&P, FD100]
+- Make sure they're in the right app, the white "Fitness Depot Gym" one, and logged in with the same phone number or email they joined with. Being logged into the wrong account is a common cause. [MIRANDA, T&P]
+- Close the app, open it again, tap Check In, and tap the unlock icon while standing right at the door. [TRAINON]
+- If it still won't open, the staff need to check the account (a duplicate profile, a past-due balance, an agreement that isn't signed, or door access not added). The assistant can't see or fix those, so don't guess which one it is. During staffed hours, offer to transfer or tell them to come to the desk so the team can watch them use the app at the door. After hours, take a message marked urgent so the team calls back first thing. [T&P]
+- If several members call about the doors at the same club, say the team will look into it, and note it in the message. [T&P]
+
+## Meridian (still on the old system)
+- Meridian uses fingerprint entry. Someone who joins online comes in once during staffed hours to set up the fingerprint. If the fingerprint fails: wipe the finger and try again, or see the front desk during staffed hours. [MIRANDA]
 
 ## Jobs
 - Apply at fdgyms.com/employment. [MIRANDA]
