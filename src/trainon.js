@@ -45,7 +45,7 @@ export async function trainon(method, path, { query, body, timeoutMs = config.tr
 
 // ---- Club data, refreshed daily with the website ----
 
-const state = { clubs: [], byOurId: {}, byTrainonId: {}, plans: {}, courts: {}, fetchedAt: null };
+const state = { clubs: [], byOurId: {}, byTrainonId: {}, plans: {}, courts: {}, assumedHours: {}, hoursSets: 0, fetchedAt: null };
 export function trainonSnapshot() { return state; }
 
 // Match TrainOn clubs ("Fitness Depot Laurel") to our club ids by name, unless TRAINON_CLUB_IDS
@@ -94,11 +94,13 @@ export async function refreshTrainon() {
   state.clubs = res.data;
   state.byOurId = mapClubs(res.data);
   state.byTrainonId = Object.fromEntries(Object.entries(state.byOurId).map(([o, t]) => [t, o]));
+  const missingHours = [];
   for (const [ourId, tid] of Object.entries(state.byOurId)) {
     const tc = res.data.find((c) => c.id === tid);
     const hours = hoursFromTrainon(tc.staffedHours);
     // TrainOn is the system of record for desk hours at its clubs: use them for "staffed now" too.
     if (Object.keys(hours).length) knowledge.clubs[ourId].staffedHours = hours;
+    else missingHours.push(ourId);
     const [plans, courts] = await Promise.all([
       trainon('GET', `/clubs/${tid}/plans`, { timeoutMs: 15000 }),
       trainon('GET', `/clubs/${tid}/courts`, { timeoutMs: 15000 }),
@@ -106,8 +108,18 @@ export async function refreshTrainon() {
     if (plans.ok && Array.isArray(plans.data)) state.plans[ourId] = plans.data;
     if (courts.ok && Array.isArray(courts.data)) state.courts[ourId] = courts.data;
   }
+  // A TrainOn club with no desk hours entered (Wiggins, Dec 2026) borrows another club's TrainOn
+  // hours (TRAINON_HOURS_FROM, default Laurel, which FD's manual lists as Wiggins' twin). Real hours win once entered.
+  const sets = new Set(Object.keys(state.byOurId).filter((id) => !missingHours.includes(id)).map((id) => JSON.stringify(knowledge.clubs[id].staffedHours)));
+  state.hoursSets = sets.size;
+  state.assumedHours = {};
+  const donor = config.trainonHoursFrom;
+  if (donor && state.byOurId[donor] && !missingHours.includes(donor)) for (const id of missingHours.filter((c) => config.trainonAssumeHours.includes(c))) {
+    knowledge.clubs[id].staffedHours = structuredClone(knowledge.clubs[donor].staffedHours);
+    state.assumedHours[id] = donor;
+  }
   state.fetchedAt = new Date();
-  console.log('TRAINON_REFRESH', JSON.stringify({ clubs: Object.keys(state.byOurId), plans: Object.keys(state.plans).length }));
+  console.log('TRAINON_REFRESH', JSON.stringify({ clubs: Object.keys(state.byOurId), plans: Object.keys(state.plans).length, assumedHours: Object.keys(state.assumedHours), distinctHourSets: state.hoursSets }));
 }
 
 export function startTrainonRefresh() {
@@ -232,10 +244,32 @@ export function isoToLocal(iso, timeZone = knowledge.timezone) {
   return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`;
 }
 
+// TrainOn has no desk hours for this club, so it lists no tour slots: offer every half hour
+// inside the assumed hours instead (later than now, ending by close).
+export function assumedTourSlots(clubId, date, now = new Date()) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date || '');
+  if (!m) return 'date must look like 2027-01-04.';
+  const day = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'][new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])).getUTCDay()];
+  const w = knowledge.clubs[clubId]?.staffedHours?.[day];
+  if (!w) return `No tours that day: the desk isn't staffed.`;
+  const nowLocal = isoToLocal(now.toISOString());
+  const toMin = (t) => +t.slice(0, 2) * 60 + +t.slice(3, 5);
+  const out = [];
+  for (let t = toMin(w[0]); t + 30 <= toMin(w[1]); t += 30) {
+    const hhmm = `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`;
+    const local = `${date}T${hhmm}`;
+    if (local <= nowLocal) continue;
+    const h = Math.floor(t / 60);
+    out.push(`${h % 12 || 12}:${String(t % 60).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'} [start_time ${local}]`);
+  }
+  return out.length ? `Open tour times on ${date} (book with book_tour using the start_time shown): ${out.join('; ')}` : `No open tour times on ${date}.`;
+}
+
 // Open tour times on a club day (30-minute slots inside staffed hours, host's calendar checked).
 export async function tourSlots(clubId, date) {
   const tid = trainonClubId(clubId);
   if (!tid) return { error: 'that club is not on TrainOn yet' };
+  if (state.assumedHours[clubId]) return { lines: [assumedTourSlots(clubId, date)] };
   const res = await trainon('GET', `/clubs/${tid}/tour-slots`, { query: { date } });
   if (!res.ok) return { error: res.message };
   if (res.data?.closedReason) return { lines: [`No tours that day: ${res.data.closedReason}`] };

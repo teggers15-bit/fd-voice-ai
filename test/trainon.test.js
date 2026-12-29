@@ -76,6 +76,16 @@ test('desk hours in the call context come from TrainOn and override every other 
   assert.doesNotMatch(staticSystemPrompt(), /Monday through Thursday 6 AM to 9 PM/);
 });
 
+test('a TrainOn club with no desk hours borrows Laurel TrainOn hours, and gets tour times from them', () => {
+  // Fake TrainOn: Laurel has hours, Wiggins has none.
+  assert.deepEqual(tr.trainonSnapshot().assumedHours, { wiggins: 'laurel' });
+  assert.deepEqual(knowledge.clubs.wiggins.staffedHours, { mon: ['07:00', '20:00'] });
+  const line = tr.assumedTourSlots('wiggins', '2027-12-27', new Date('2026-12-29T12:00:00Z'));
+  assert.match(line, /7:00 AM \[start_time 2027-12-27T07:00\]/);
+  assert.match(line, /7:30 PM \[start_time 2027-12-27T19:30\]$/);
+  assert.match(tr.assumedTourSlots('wiggins', '2027-12-28'), /desk isn't staffed/);
+});
+
 test('local club time converts to ISO with the right Central offset', () => {
   assert.equal(tr.localToIso('2026-12-23T16:00'), '2026-12-23T16:00:00-06:00');
   assert.equal(tr.localToIso('2027-07-01T09:30'), '2027-07-01T09:30:00-05:00');

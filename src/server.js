@@ -42,7 +42,7 @@ export function buildServer({ llm } = {}) {
       voice: liveEnabled() ? `gpt-live (${config.liveModel}, ${config.liveVoices.length ? `audition: ${config.liveVoices.join(', ')}` : config.liveVoice})` : 'elevenlabs (relay)',
       promoSources: config.promoUrls.length,
       trainon: trainonReady() ? { staging: trainonIsStaging(), base: config.trainonBaseUrl.replace(/^https:\/\//, ''), bookings: config.trainonBookings,
-        clubs: Object.keys(trainonSnapshot().byOurId), readAt: trainonSnapshot().fetchedAt?.toISOString() ?? 'not read yet' } : 'not connected' };
+        clubs: Object.keys(trainonSnapshot().byOurId), assumedHours: Object.keys(trainonSnapshot().assumedHours), distinctHourSets: trainonSnapshot().hoursSets, readAt: trainonSnapshot().fetchedAt?.toISOString() ?? 'not read yet' } : 'not connected' };
   });
 
   // Twilio number's "A call comes in" webhook.
