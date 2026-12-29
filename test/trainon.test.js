@@ -36,6 +36,9 @@ const routes = {
   'GET /courts/court1/availability': () => ok({ courtId: 'court1', date: '2026-12-23', closedReason: null,
     slots: [{ startAt: '2026-12-23T18:00:00-06:00', endAt: '2026-12-23T19:00:00-06:00', label: '06:00 PM – 07:00 PM', available: true },
       { startAt: '2026-12-23T19:00:00-06:00', endAt: '2026-12-23T20:00:00-06:00', label: '07:00 PM – 08:00 PM', available: false }] }),
+  'GET /clubs/tc-laurel/tour-slots': () => ok({ locationId: 'tc-laurel', date: '2027-12-27', timezone: 'America/Chicago', minutes: 30, hostId: 'h1', closedReason: null,
+    slots: [{ startAt: '2027-12-27T16:00:00.000Z', endAt: '2027-12-27T16:30:00.000Z', label: '10:00 AM', available: true },
+      { startAt: '2027-12-27T16:30:00.000Z', endAt: '2027-12-27T17:00:00.000Z', label: '10:30 AM', available: false }] }),
   'POST /bookings/courts': () => [201, ok({ reservationId: 'r1' }, 201)],
 };
 
@@ -179,6 +182,12 @@ test('a caller not on file can still book a court; they are saved as a lead firs
   assert.equal(requests.find((r) => r.path === '/leads').body.locationId, 'tc-laurel');
   assert.equal(requests.find((r) => r.path === '/bookings/courts').body.clientId, 'lead9');
   assert.match(llm.calls[1].messages.at(-1).content[0].content, /^booked\./);
+});
+
+test('open tour times come from TrainOn with local start times ready to book', async () => {
+  const out = await tr.tourSlots('laurel', '2027-12-27');
+  assert.match(out.lines[0], /10:00 AM \[start_time 2027-12-27T10:00\]/);
+  assert.doesNotMatch(out.lines[0], /10:30 AM/);
 });
 
 test('a slow or failing TrainOn never breaks the call', async () => {

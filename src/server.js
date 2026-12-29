@@ -9,7 +9,7 @@ import { handleRelaySocket } from './relay.js';
 import { notify } from './notify.js';
 import { startWebsiteRefresh, websiteSnapshot } from './website.js';
 import { startTrainonRefresh, trainonReady, trainonIsStaging, trainonSnapshot } from './trainon.js';
-import { liveEnabled, liveDialTwiml, verifyOpenAIWebhook, handleLiveWebhook, endAllLiveCalls } from './gptlive.js';
+import { liveEnabled, liveDialTwiml, verifyOpenAIWebhook, handleLiveWebhook, endAllLiveCalls, liveCallCount } from './gptlive.js';
 
 const twilioClient = config.twilioAccountSid && config.twilioAuthToken
   ? twilio(config.twilioAccountSid, config.twilioAuthToken) : null;
@@ -36,7 +36,7 @@ export function buildServer({ llm } = {}) {
 
   app.get('/health', async () => {
     const w = websiteSnapshot();
-    return { ok: true, model: config.model, clubs: Object.keys(knowledge.clubs).length,
+    return { ok: true, liveCalls: liveCallCount(), model: config.model, clubs: Object.keys(knowledge.clubs).length,
       website: w.fetchedAt ? { readAt: w.fetchedAt.toISOString(), chars: w.text.length } : 'not read yet',
       texting: config.smsEnabled ? 'on' : 'off', quotePrices: config.quotePrices,
       voice: liveEnabled() ? `gpt-live (${config.liveModel}, ${config.liveVoices.length ? `audition: ${config.liveVoices.join(', ')}` : config.liveVoice})` : 'elevenlabs (relay)',

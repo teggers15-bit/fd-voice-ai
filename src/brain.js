@@ -9,7 +9,7 @@ import { websiteSnapshot } from './website.js';
 import { sendSms, smsReady, linkText } from './sms.js';
 import {
   trainonReady, trainonIsStaging, trainonBlock, trainonClubId, lookupCaller, callerContext, createLead, bookTour,
-  classSchedule, courtSlots, bookClass, bookCourt, clubForCourt,
+  classSchedule, courtSlots, tourSlots, bookClass, bookCourt, clubForCourt,
 } from './trainon.js';
 
 let sharedClient;
@@ -193,9 +193,9 @@ export class Conversation {
     }
 
     if (block.name === 'check_schedule') {
-      const out = input.kind === 'classes'
-        ? await classSchedule(input.club_id)
-        : await courtSlots(input.club_id, input.date);
+      const out = input.kind === 'classes' ? await classSchedule(input.club_id)
+        : input.kind === 'tours' ? await tourSlots(input.club_id, input.date)
+          : await courtSlots(input.club_id, input.date);
       if (out.error) return { result: `unavailable: ${out.error}. Don't guess a schedule; offer a tour or take a message.` };
       return { result: out.lines.length ? out.lines.join('\n') : 'Nothing open in that window.' };
     }
@@ -211,7 +211,8 @@ export class Conversation {
       }
       const tour = await bookTour({ clubId: input.club_id, clientId, startLocal: input.start_time });
       if (tour.error) {
-        const why = tour.status === 422 ? 'no one is available to host at that time, or the time has passed' : tour.error;
+        const why = tour.status === 409 ? 'the host is already busy then; check_schedule with kind "tours" for open times'
+          : tour.status === 422 ? `${tour.error} (outside staffed hours, no host, or in the past)` : tour.error;
         return { result: `not booked: ${why}. Offer another time during desk hours, or take a tour request with take_message.` };
       }
       await notify({ type: 'tour_booked', callSid: this.callSid, callerId: this.callerNumber, club_id: input.club_id,

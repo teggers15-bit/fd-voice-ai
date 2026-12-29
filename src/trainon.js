@@ -225,6 +225,26 @@ export async function classSchedule(clubId, days = 7) {
   return { lines: classes.slice(0, 40).map((c) => `${c.localDate} ${c.localTime} ${c.name}${c.instructor ? ` with ${c.instructor}` : ''} [class_id ${c.id}]: ${c.spotsLeft == null ? 'open' : `${c.spotsLeft} spots left`}${c.free ? ', free' : c.dropInPrice ? `, drop-in $${c.dropInPrice}` : ''}`) };
 }
 
+// ISO instant -> "YYYY-MM-DDTHH:MM" on the club's clock.
+export function isoToLocal(iso, timeZone = knowledge.timezone) {
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })
+    .formatToParts(new Date(iso)).map((x) => [x.type, x.value]));
+  return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`;
+}
+
+// Open tour times on a club day (30-minute slots inside staffed hours, host's calendar checked).
+export async function tourSlots(clubId, date) {
+  const tid = trainonClubId(clubId);
+  if (!tid) return { error: 'that club is not on TrainOn yet' };
+  const res = await trainon('GET', `/clubs/${tid}/tour-slots`, { query: { date } });
+  if (!res.ok) return { error: res.message };
+  if (res.data?.closedReason) return { lines: [`No tours that day: ${res.data.closedReason}`] };
+  const open = (res.data?.slots || []).filter((s) => s.available);
+  return { lines: open.length
+    ? [`Open tour times on ${date} (book with book_tour using the start_time shown): ${open.map((s) => `${s.label} [start_time ${isoToLocal(s.startAt)}]`).join('; ')}`]
+    : [`No open tour times on ${date}.`] };
+}
+
 // Open court slots on a club calendar day (YYYY-MM-DD).
 export async function courtSlots(clubId, date) {
   const courts = state.courts[clubId] || [];

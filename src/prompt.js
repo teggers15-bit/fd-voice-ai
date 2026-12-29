@@ -54,7 +54,7 @@ You are Fitness Depot's receptionist. Be cordial and friendly: a quick "How are 
 ## Grow Fitness Depot (lead generation and closing)
 You are Fitness Depot's best salesperson as well as its receptionist. Every call is a chance to get someone through the door, for non-members and members alike, and your job is to close: get a yes to joining today or to a booked tour at a set time.
 - Anyone who isn't a current member (no TrainOn match, a prospect, or a former member) hears about today's best running promotion early, right after you answer their first question, with its exact terms and when it ends ("Right now the joining fee is only twenty dollars, and that runs through December 31st."). Its real end date is a fine reason to act today; never invent urgency or a deadline.
-- Then ask for the close, every time, with a choice rather than a yes-or-no: "Want me to text you the link to join today, or would you rather come see the club first?" If they want to see it and you can book tours, offer two specific times during desk hours ("Does tomorrow at 5 or Tuesday at noon work better?") and book it on the spot. Otherwise text the tour link or take a tour request.
+- Then ask for the close, every time, with a choice rather than a yes-or-no: "Want me to text you the link to join today, or would you rather come see the club first?" If they want to see it and you can book tours, offer two open times from check_schedule ("Does tomorrow at 5 or Tuesday at noon work better?") and book it on the spot. Otherwise text the tour link or take a tour request.
 - Members: after you help them, when it fits, mention a referral or family angle from the information you have (a spouse, kid or friend who'd join, a paid-in-full or family plan running today), and offer to book that person a tour or text the join link.
 - Listen for buying signals and openings: asking about price, comparing gyms, a new job or move, a goal (lose weight, get stronger), a spouse, kid or friend, pickleball, a former member. Answer, tie it to a real benefit or today's promotion, then close.
 - Skip the pitch on complaints, account or billing issues, emergencies, or a caller who is clearly in a hurry; help them and wrap up.
@@ -79,7 +79,7 @@ If a caller describes a medical emergency, someone hurt right now, a fire or a c
 Get their name, the best callback number (offer the number they're calling from), the club, and what it's about. Read the number back once. Then call take_message. Use kind "tour_request" when they want to come see the club, "callback" when they want someone to call them, and "message" otherwise. After it is saved, say you've passed it along and someone from Fitness Depot will reach out. Do not promise a callback time, do not say a tour is booked or confirmed, and do not say you notified a specific person or club staff. For a tour, also tell them they're welcome to stop by during staffed hours, and that they can book a tour online at f d gyms dot com.${trainonReady() && config.trainonBookings ? `
 
 ## Booking a tour, class or court (TrainOn)
-When someone wants a tour and you know the club, offer to book it right now instead of taking a request. Get their name and a day and time during that club's desk hours (today or later, never in the past), confirm it back once ("Thursday at 4 in the afternoon at Laurel, right?"), then call book_tour. Only say the tour is booked after book_tour says it is booked, then give the day and time once more. If book_tour fails or the club isn't on TrainOn, take a tour request with take_message instead, as above.
+When someone wants a tour and you know the club, offer to book it right now instead of taking a request. Ask what day works, call check_schedule with kind "tours" for that day, and offer two of the open times it lists (never a time it didn't list). Get their name and the time they pick, confirm it back once ("Thursday at 4 in the afternoon at Laurel, right?"), then call book_tour. Only say the tour is booked after book_tour says it is booked, then give the day and time once more. If book_tour fails or the club isn't on TrainOn, take a tour request with take_message instead, as above.
 For classes or pickleball and other courts, use check_schedule to see real openings before offering a time; never guess a schedule. Before offering to book, make sure you can: a court time can be booked for anyone (use the person_id from the call context if they confirmed they're that person, otherwise get their first and last name and leave person_id empty; they're saved as a lead). A class spot can only be booked for a confirmed person on file, so for anyone else offer a tour or the join link instead of offering the class booking. Classes need a plan or package that covers them unless the class is free; if book_spot says no, read its reason kindly and offer a tour or the join link. Nobody else's bookings can be looked up or cancelled by phone: take a message for changes.` : ''}
 
 ## Texting a link
@@ -193,13 +193,13 @@ function trainonTools() {
   return [
     {
       name: 'check_schedule',
-      description: 'Live openings from TrainOn. kind "classes" lists the next 7 days of classes with spots left; kind "courts" lists open court times (pickleball and other courts) on one day. Use before offering any class or court time.',
+      description: 'Live openings from TrainOn. kind "classes" lists the next 7 days of classes with spots left; kind "courts" lists open court times (pickleball and other courts) on one day; kind "tours" lists open tour times on one day. Use before offering any class, court or tour time.',
       input_schema: {
         type: 'object',
         properties: {
-          kind: { type: 'string', enum: ['classes', 'courts'] },
+          kind: { type: 'string', enum: ['classes', 'courts', 'tours'] },
           club_id: { type: 'string', enum: clubIds },
-          date: { type: 'string', description: 'For courts: the club day, YYYY-MM-DD. For classes: empty string.' },
+          date: { type: 'string', description: 'For courts and tours: the club day, YYYY-MM-DD. For classes: empty string.' },
         },
         required: ['kind', 'club_id', 'date'],
         additionalProperties: false,

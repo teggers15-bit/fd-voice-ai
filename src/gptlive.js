@@ -128,6 +128,7 @@ async function api(path, body) {
 
 const seenWebhooks = new Set();
 const activeCalls = new Set();
+export const liveCallCount = () => activeCalls.size;
 
 // On shutdown (every deploy restarts the server), end live calls politely instead of leaving
 // GPT-Live talking to a caller with no backend behind it.
