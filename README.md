@@ -67,3 +67,7 @@ npm install
 npm test        # simulated calls with a fake Claude: transfer, message fallback, interruptions
 npm start
 ```
+
+
+## Call log webhook (weekly report)
+Events go to NOTIFY_WEBHOOK_URL (n8n) as `{payload, ts, sig}`: `payload` is the event JSON (no transcript, with an `eventId`), `sig` is a base64 Ed25519 signature of `${ts}.${payload}`. The key is derived from TWILIO_AUTH_TOKEN (HKDF-SHA256, info `fd-lily-calls-v1`); /health shows the public key (base64 SPKI DER). **If the Twilio auth token is ever changed, the public key changes: copy the new one from /health into the n8n workflow.**

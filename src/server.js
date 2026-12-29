@@ -6,7 +6,7 @@ import { config, knowledge } from './config.js';
 import { welcomeGreeting } from './prompt.js';
 import { aiLegTwiml, dialTwiml, whisperTwiml, hangupTwiml, takePendingAction } from './actions.js';
 import { handleRelaySocket } from './relay.js';
-import { notify } from './notify.js';
+import { notify, webhookPublicKey } from './notify.js';
 import { startWebsiteRefresh, websiteSnapshot } from './website.js';
 import { startTrainonRefresh, trainonReady, trainonIsStaging, trainonSnapshot } from './trainon.js';
 import { liveEnabled, liveDialTwiml, verifyOpenAIWebhook, handleLiveWebhook, endAllLiveCalls, liveCallCount } from './gptlive.js';
@@ -36,7 +36,7 @@ export function buildServer({ llm } = {}) {
 
   app.get('/health', async () => {
     const w = websiteSnapshot();
-    return { ok: true, liveCalls: liveCallCount(), model: config.model, clubs: Object.keys(knowledge.clubs).length,
+    return { ok: true, liveCalls: liveCallCount(), webhookPublicKey: webhookPublicKey(), model: config.model, clubs: Object.keys(knowledge.clubs).length,
       website: w.fetchedAt ? { readAt: w.fetchedAt.toISOString(), chars: w.text.length } : 'not read yet',
       texting: config.smsEnabled ? 'on' : 'off', quotePrices: config.quotePrices,
       voice: liveEnabled() ? `gpt-live (${config.liveModel}, ${config.liveVoices.length ? `audition: ${config.liveVoices.join(', ')}` : config.liveVoice})` : 'elevenlabs (relay)',
