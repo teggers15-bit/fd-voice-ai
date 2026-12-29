@@ -201,7 +201,23 @@ export class Conversation {
     }
 
     if (block.name === 'book_tour') {
-      const when = tourTimeProblem(knowledge.clubs[input.club_id], input.start_time);
+      const club = knowledge.clubs[input.club_id];
+      const clubName = club?.name ?? 'the club';
+      // No set time: tours don't need an appointment. Save the planned visit day on the lead in TrainOn.
+      const saveVisit = async (why) => {
+        const day = /^\d{4}-\d{2}-\d{2}$/.test(input.visit_date) ? input.visit_date : (input.start_time || '').slice(0, 10);
+        const label = day ? new Date(`${day}T12:00:00Z`).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' }) : 'soon';
+        const m = /T(\d{2}):(\d{2})/.exec(input.start_time || '');
+        const hhmm = m ? `${(+m[1] % 12) || 12}:${m[2]} ${+m[1] < 12 ? 'AM' : 'PM'}` : '';
+        const note = `tour visit planned ${label}${hhmm ? ` around ${hhmm}` : ', no set time'}`;
+        const lead = await createLead({ clubId: input.club_id, name: input.caller_name, phone: this.callerNumber, note });
+        if (lead.error) return { result: `not saved: ${lead.error}. Take a tour request with take_message instead.` };
+        await notify({ type: 'tour_visit_planned', callSid: this.callSid, callerId: this.callerNumber, club_id: input.club_id,
+          clubName, caller_name: input.caller_name, visit: note, trainonClientId: lead.clientId, reason: why });
+        return { result: `saved: the ${clubName} team knows ${input.caller_name || 'they'} plan to stop by ${label}${hhmm ? ` around ${hhmm}` : ''}. Tell them they're welcome any time during desk hours that day, and the team will be ready for them.${STAGING_NOTE()}` };
+      };
+      if (!input.start_time) return saveVisit('no set time');
+      const when = tourTimeProblem(club, input.start_time);
       if (when) return { result: `not booked: ${when}` };
       let clientId = input.person_id && this.knownPeople.has(input.person_id) ? input.person_id : null;
       if (!clientId) {
@@ -211,14 +227,15 @@ export class Conversation {
       }
       const tour = await bookTour({ clubId: input.club_id, clientId, startLocal: input.start_time });
       if (tour.error) {
-        const why = tour.status === 409 ? 'the host is already busy then; check_schedule with kind "tours" for open times'
-          : tour.status === 422 ? `${tour.error} (outside staffed hours, no host, or in the past)` : tour.error;
+        // Someone else already has that time: more than one tour at once is fine, so save the visit instead.
+        if (tour.status === 409) return saveVisit('host already has a tour then');
+        const why = tour.status === 422 ? `${tour.error} (outside staffed hours, no host, or in the past)` : tour.error;
         return { result: `not booked: ${why}. Offer another time during desk hours, or take a tour request with take_message.` };
       }
       await notify({ type: 'tour_booked', callSid: this.callSid, callerId: this.callerNumber, club_id: input.club_id,
-        clubName: knowledge.clubs[input.club_id]?.name, caller_name: input.caller_name, start: tour.startAt || input.start_time,
+        clubName, caller_name: input.caller_name, start: tour.startAt || input.start_time,
         trainonClientId: clientId, tourId: tour.tourId });
-      return { result: `booked for ${input.start_time.replace('T', ' at ')} at ${knowledge.clubs[input.club_id]?.name}.${STAGING_NOTE()}` };
+      return { result: `booked for ${input.start_time.replace('T', ' at ')} at ${clubName}.${STAGING_NOTE()}` };
     }
 
     if (block.name === 'book_spot') {

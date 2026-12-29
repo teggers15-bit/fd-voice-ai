@@ -207,11 +207,11 @@ export function splitName(full = '') {
 }
 
 // Create (or find) the caller as a prospect at a club. Returns { clientId } or { error }.
-export async function createLead({ clubId, name, phone }) {
+export async function createLead({ clubId, name, phone, note }) {
   const locationId = trainonClubId(clubId);
   if (!locationId) return { error: 'that club is not on TrainOn yet' };
   const res = await trainon('POST', '/leads', {
-    body: { locationId, ...splitName(name), phone, source: 'Phone call (AI assistant)' },
+    body: { locationId, ...splitName(name), phone, source: note ? `Phone call (AI assistant): ${note}` : 'Phone call (AI assistant)' },
   });
   if (!res.ok || !res.data?.clientId) return { error: res.message };
   return { clientId: res.data.clientId, created: res.data.created, isProspect: res.data.isProspect };

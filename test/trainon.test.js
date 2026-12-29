@@ -32,7 +32,7 @@ const routes = {
       membership: { plan: 'Live 2 Lead', planType: 'STANDARD', status: 'ACTIVE', statusLabel: 'Active' } }]
     : []),
   'POST /leads': () => [201, ok({ clientId: 'lead9', locationId: 'tc-laurel', created: true, matchedBy: null, isProspect: true }, 201)],
-  'POST /tours': (url, body) => [201, ok({ tourId: 't1', locationId: body.locationId, startAt: body.startTime, endAt: body.startTime, hostId: 'h1' }, 201)],
+  'POST /tours': (url, body) => body.startTime.includes('T17:00') ? [409, { statusCode: 409, message: 'Host is busy', data: null, error: 'Conflict' }] : [201, ok({ tourId: 't1', locationId: body.locationId, startAt: body.startTime, endAt: body.startTime, hostId: 'h1' }, 201)],
   'GET /courts/court1/availability': () => ok({ courtId: 'court1', date: '2026-12-23', closedReason: null,
     slots: [{ startAt: '2026-12-23T18:00:00-06:00', endAt: '2026-12-23T19:00:00-06:00', label: '06:00 PM – 07:00 PM', available: true },
       { startAt: '2026-12-23T19:00:00-06:00', endAt: '2026-12-23T20:00:00-06:00', label: '07:00 PM – 08:00 PM', available: false }] }),
@@ -97,7 +97,7 @@ test('booking tools and prompt rules are on once a key is set', () => {
   for (const n of ['check_schedule', 'book_tour', 'book_spot']) assert.ok(names.includes(n), n);
   const p = staticSystemPrompt();
   assert.match(p, /Booking a tour, class or court/);
-  assert.match(p, /Only say the tour is booked after book_tour says it is booked/);
+  assert.match(p, /Only say the tour is booked or saved after book_tour says so/);
 });
 
 function scriptedLlm(script) {
@@ -137,6 +137,33 @@ test('book_tour saves a new caller as a lead, then books the tour at the club', 
   assert.deepEqual(tour.body, { clientId: 'lead9', locationId: 'tc-laurel', startTime: '2027-12-27T16:00:00-06:00' });
   const result = llm.calls[1].messages.at(-1).content[0];
   assert.match(result.content, /^booked for 2027-12-27 at 16:00 at Laurel/);
+});
+
+test('book_tour with no time saves the planned visit day on the TrainOn lead', async () => {
+  requests.length = 0;
+  const llm = scriptedLlm([
+    toolUse('book_tour', { club_id: 'laurel', caller_name: 'Sam Smith', start_time: '', visit_date: '2027-12-27', person_id: '' }),
+    say('See you Monday!'),
+  ]);
+  const conv = new Conversation({ callSid: 'CA2b', callerNumber: '+16015550199', llm });
+  await conv.respond("I'll just stop by Monday.");
+  const lead = requests.find((r) => r.path === '/leads');
+  assert.equal(lead.body.source, 'Phone call (AI assistant): tour visit planned Monday, December 27, no set time');
+  assert.ok(!requests.some((r) => r.path === '/tours'));
+  assert.match(llm.calls[1].messages.at(-1).content[0].content, /^saved: the Laurel team knows Sam Smith plan to stop by Monday, December 27/);
+});
+
+test('book_tour at a time the host already has still saves the visit', async () => {
+  requests.length = 0;
+  const llm = scriptedLlm([
+    toolUse('book_tour', { club_id: 'laurel', caller_name: 'Sam Smith', start_time: '2027-12-27T17:00', visit_date: '2027-12-27', person_id: '' }),
+    say('See you then!'),
+  ]);
+  const conv = new Conversation({ callSid: 'CA2c', callerNumber: '+16015550199', llm });
+  await conv.respond('Monday at 5 please.');
+  const leads = requests.filter((r) => r.path === '/leads');
+  assert.equal(leads.at(-1).body.source, 'Phone call (AI assistant): tour visit planned Monday, December 27 around 5:00 PM');
+  assert.match(llm.calls[1].messages.at(-1).content[0].content, /^saved: .* around 5:00 PM/);
 });
 
 test('book_tour on a club that is not on TrainOn falls back to a tour request', async () => {
