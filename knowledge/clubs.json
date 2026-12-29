@@ -1,6 +1,6 @@
 {
   "_source": "Club directory from 'Management Procedures Manual - 2026 Working Revision' (Drive 1b7dZ1_5v98QdF1otmd77Ib6GKO1KJG0kk76D2hfP0go, Oct 23 2026). The manual marks extensions and Wiggins as NEEDS REVIEW. Staffed hours: confirm against fdgyms.com before go-live.",
-  "_transferContacts": "TODO(Paul): fill transferNumbers per club in E.164 (+16015551234). Tried in order. Leave empty to take a message instead.",
+  "_transferContacts": "Tyler, Dec 29 2026 (Paul): every club transfers to Mary (working at Ellisville), cell +16017659715. E.164, tried in order; empty = take a message. Never use the shared (601) 345-3344 line: it forwards to Lily.",
   "timezone": "America/Chicago",
   "mainLine": "+16013453344",
   "clubs": {
@@ -13,7 +13,7 @@
       "entry": "Fitness Depot Gym app (white background)",
       "classes": false,
       "childcare": false,
-      "transferNumbers": [],
+      "transferNumbers": ["+16017659715"],
       "notes": []
     },
     "laurel": {
@@ -25,7 +25,7 @@
       "entry": "Fitness Depot Gym app (white background)",
       "classes": false,
       "childcare": false,
-      "transferNumbers": [],
+      "transferNumbers": ["+16017659715"],
       "notes": []
     },
     "wiggins": {
@@ -37,7 +37,7 @@
       "entry": "Fitness Depot Gym app (white background)",
       "classes": false,
       "childcare": false,
-      "transferNumbers": [],
+      "transferNumbers": ["+16017659715"],
       "notes": ["GAP: Miranda's July FAQ says Wiggins Friday is 6 AM to 5 PM; the Oct manual says 8 AM to 5 PM. Using the manual. Confirm."]
     },
     "picayune": {
@@ -49,7 +49,7 @@
       "entry": "GAP: July FAQ said the old Fitness Depot app with barcode; Picayune has since moved to TrainOn. Confirm.",
       "classes": true,
       "childcare": true,
-      "transferNumbers": [],
+      "transferNumbers": ["+16017659715"],
       "notes": []
     },
     "columbia": {
@@ -61,7 +61,7 @@
       "entry": "Old Fitness Depot app, scan barcode (per July FAQ; confirm)",
       "classes": false,
       "childcare": true,
-      "transferNumbers": [],
+      "transferNumbers": ["+16017659715"],
       "notes": []
     },
     "meridian": {
@@ -73,7 +73,7 @@
       "entry": "Fingerprint (per July FAQ; online joiners come in once to set it up)",
       "classes": false,
       "childcare": false,
-      "transferNumbers": [],
+      "transferNumbers": ["+16017659715"],
       "notes": []
     },
     "mccomb": {
@@ -85,7 +85,7 @@
       "entry": "Fingerprint (per July FAQ; online joiners come in once to set it up)",
       "classes": true,
       "childcare": true,
-      "transferNumbers": [],
+      "transferNumbers": ["+16017659715"],
       "notes": []
     }
   }

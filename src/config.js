@@ -23,7 +23,7 @@ export const config = {
   quotePrices: bool(process.env.QUOTE_PRICES, true),
   websiteBase: (process.env.WEBSITE_BASE ?? 'https://fdgyms.com').replace(/\/$/, ''),
   websiteRefreshHours: Number(process.env.WEBSITE_REFRESH_HOURS || 24),
-  notifySmsTo: process.env.NOTIFY_SMS_TO || '',
+  notifySmsTo: process.env.NOTIFY_SMS_TO ?? '+16017659715', // Mary's cell (Tyler, Dec 29 2026); set NOTIFY_SMS_TO to blank to turn off
   notifySmsFrom: process.env.NOTIFY_SMS_FROM || '',
   messagingServiceSid: process.env.TWILIO_MESSAGING_SERVICE_SID || '',
   smsEnabled: bool(process.env.SMS_ENABLED, false),
