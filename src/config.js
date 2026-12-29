@@ -23,6 +23,7 @@ export const config = {
   quotePrices: bool(process.env.QUOTE_PRICES, true),
   websiteBase: (process.env.WEBSITE_BASE ?? 'https://fdgyms.com').replace(/\/$/, ''),
   websiteRefreshHours: Number(process.env.WEBSITE_REFRESH_HOURS || 24),
+  classifyModel: process.env.CLASSIFY_MODEL || 'claude-haiku-5-5',
   drainSeconds: Number(process.env.DRAIN_SECONDS ?? 25), // Render's default shutdown delay is 30 s; raise both together
   notifySmsTo: process.env.NOTIFY_SMS_TO ?? '+16017659715', // Mary's cell (Tyler, Dec 29 2026); set NOTIFY_SMS_TO to blank to turn off
   notifySmsFrom: process.env.NOTIFY_SMS_FROM || '',

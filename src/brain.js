@@ -36,6 +36,18 @@ const STAGING_NOTE = () => (trainonIsStaging()
 
 const VALID_TOOLS = new Set(tools.map((t) => t.name));
 
+const CALL_TAG_SCHEMA = {
+  type: 'object',
+  properties: {
+    call_type: { type: 'string', enum: ['sales', 'tour', 'billing', 'member_help', 'general', 'other'] },
+    club_id: { type: 'string', enum: [...Object.keys(knowledge.clubs), 'unknown'] },
+    is_member: { type: 'string', enum: ['member', 'non_member', 'unknown'] },
+    outcome: { type: 'string', description: 'One short line: how the call ended (joined link sent, tour booked, message taken, answered, transferred).' },
+  },
+  required: ['call_type', 'club_id', 'is_member', 'outcome'],
+  additionalProperties: false,
+};
+
 export class Conversation {
   constructor({ callSid, callerNumber, callerCity = '', presetClubId = null, mode = null, llm = null, engine = 'relay' }) {
     this.callSid = callSid;
@@ -45,6 +57,7 @@ export class Conversation {
     this.isTestLlm = Boolean(llm);
     this.messages = [];
     this.transcript = [];
+    this.toolsUsed = [];
     this.system = [
       { type: 'text', text: STATIC_PROMPT, cache_control: { type: 'ephemeral' } },
       { type: 'text', text: websiteBlock(), cache_control: { type: 'ephemeral' } },
@@ -166,6 +179,7 @@ export class Conversation {
   async #runTool(block) {
     const input = block.input ?? {};
     if (!VALID_TOOLS.has(block.name)) return { result: 'Unknown tool.', isError: true };
+    this.toolsUsed.push(block.name);
 
     if (block.name === 'transfer_call') {
       const club = knowledge.clubs[input.club_id];
@@ -279,7 +293,31 @@ export class Conversation {
   }
 
   async finish(extra = {}) {
-    await notify({ type: 'call_summary', callSid: this.callSid, callerId: this.callerNumber, transcript: this.transcript, ...extra });
+    if (this.finished) return;
+    this.finished = true;
+    const tags = await this.classify();
+    await notify({ type: 'call_summary', callSid: this.callSid, callerId: this.callerNumber, toolsUsed: [...new Set(this.toolsUsed)],
+      ...tags, transcript: this.transcript, ...extra });
+  }
+
+  // Tag the finished call for the weekly report: what it was about and which club. A small, cheap model call.
+  async classify() {
+    const said = this.transcript.map((l) => `${l.who === 'caller' ? 'Caller' : 'Lily'}: ${l.text}`).join('\n').slice(0, 12000);
+    if (!said.includes('Caller:') || this.isTestLlm) return { callType: said ? 'other' : 'no_conversation', clubId: 'unknown' };
+    try {
+      const res = await this.llm.messages.create({
+        model: config.classifyModel,
+        max_tokens: 400,
+        output_config: { effort: 'low', format: { type: 'json_schema', schema: CALL_TAG_SCHEMA } },
+        messages: [{ role: 'user', content: `Tag this Fitness Depot phone call for a weekly report.\n\ncall_type: sales (a non-member asking about joining, prices, specials), tour (wants to see a club or booked a tour), billing (charges, payments, cancel, freeze, account), member_help (a member's app, door, amenities, bookings, other questions), general (hours, address, jobs, anything else), other (wrong number, spam, hang-up).\nclub_id: one of ${Object.keys(knowledge.clubs).join(', ')}, or unknown.\nTools Lily used: ${[...new Set(this.toolsUsed)].join(', ') || 'none'}.\n\n${said}` }],
+      });
+      const text = res.content.find((b) => b.type === 'text')?.text;
+      const tag = JSON.parse(text);
+      return { callType: tag.call_type, clubId: tag.club_id, outcome: tag.outcome, isMember: tag.is_member };
+    } catch (err) {
+      console.error('classify failed', err.message);
+      return { callType: 'unclassified', clubId: 'unknown' };
+    }
   }
 }
 
