@@ -109,14 +109,18 @@ export async function refreshTrainon() {
     if (courts.ok && Array.isArray(courts.data)) state.courts[ourId] = courts.data;
   }
   // A TrainOn club with no desk hours entered (Wiggins, Dec 2026) borrows another club's TrainOn
-  // hours (TRAINON_HOURS_FROM, default Laurel, which FD's manual lists as Wiggins' twin). Real hours win once entered.
+  // hours: by default its own desk hours from fdgyms.com (clubs.json); TRAINON_HOURS_FROM=laurel borrows Laurel's. Real hours win once entered.
   const sets = new Set(Object.keys(state.byOurId).filter((id) => !missingHours.includes(id)).map((id) => JSON.stringify(knowledge.clubs[id].staffedHours)));
   state.hoursSets = sets.size;
   state.assumedHours = {};
   const donor = config.trainonHoursFrom;
-  if (donor && state.byOurId[donor] && !missingHours.includes(donor)) for (const id of missingHours.filter((c) => config.trainonAssumeHours.includes(c))) {
-    knowledge.clubs[id].staffedHours = structuredClone(knowledge.clubs[donor].staffedHours);
-    state.assumedHours[id] = donor;
+  for (const id of missingHours.filter((c) => config.trainonAssumeHours.includes(c))) {
+    // 'website' (default): keep the desk hours from clubs.json, which match the club's page on fdgyms.com.
+    if (donor === 'website' && knowledge.clubs[id].staffedHours) state.assumedHours[id] = 'website';
+    else if (donor && state.byOurId[donor] && !missingHours.includes(donor)) {
+      knowledge.clubs[id].staffedHours = structuredClone(knowledge.clubs[donor].staffedHours);
+      state.assumedHours[id] = donor;
+    }
   }
   state.fetchedAt = new Date();
   console.log('TRAINON_REFRESH', JSON.stringify({ clubs: Object.keys(state.byOurId), plans: Object.keys(state.plans).length, assumedHours: Object.keys(state.assumedHours), distinctHourSets: state.hoursSets }));

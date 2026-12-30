@@ -76,14 +76,15 @@ test('desk hours in the call context come from TrainOn and override every other 
   assert.doesNotMatch(staticSystemPrompt(), /Monday through Thursday 6 AM to 9 PM/);
 });
 
-test('a TrainOn club with no desk hours borrows Laurel TrainOn hours, and gets tour times from them', () => {
-  // Fake TrainOn: Laurel has hours, Wiggins has none.
-  assert.deepEqual(tr.trainonSnapshot().assumedHours, { wiggins: 'laurel' });
-  assert.deepEqual(knowledge.clubs.wiggins.staffedHours, { mon: ['07:00', '20:00'] });
+test('a TrainOn club with no desk hours keeps its website desk hours, and gets tour times from them', () => {
+  // Fake TrainOn: Laurel has hours, Wiggins has none, so Wiggins keeps fdgyms.com's desk hours (clubs.json).
+  assert.deepEqual(tr.trainonSnapshot().assumedHours, { wiggins: 'website' });
+  assert.deepEqual(knowledge.clubs.wiggins.staffedHours.mon, ['06:00', '21:00']);
+  assert.deepEqual(knowledge.clubs.wiggins.staffedHours.sat, ['08:00', '14:00']);
   const line = tr.assumedTourSlots('wiggins', '2027-12-27', new Date('2026-12-29T12:00:00Z'));
-  assert.match(line, /7:00 AM \[start_time 2027-12-27T07:00\]/);
-  assert.match(line, /7:30 PM \[start_time 2027-12-27T19:30\]$/);
-  assert.match(tr.assumedTourSlots('wiggins', '2027-12-28'), /desk isn't staffed/);
+  assert.match(line, /6:00 AM \[start_time 2027-12-27T06:00\]/);
+  assert.match(line, /8:30 PM \[start_time 2027-12-27T20:30\]$/);
+  assert.match(tr.assumedTourSlots('wiggins', '2028-01-02'), /^Open tour times on 2028-01-02 .*: 1:00 PM \[start_time 2028-01-02T13:00\]/);
 });
 
 test('local club time converts to ISO with the right Central offset', () => {

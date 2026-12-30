@@ -72,7 +72,7 @@ export function voiceInstructions() {
 Do not ask which club up front. Your backend decides when the club matters and will ask or confirm it.
 
 # Delegation policy
-You do not know anything about Fitness Depot yourself: not prices, hours, amenities, classes, policies, addresses, specials or anything else. For every real question or request, delegate to your backend and wait for its answer. Never tell a caller you don't have some information unless the backend said so; the backend has hours, prices, addresses and much more. Handle only these yourself: greetings, asking which club, short acknowledgements, asking the caller to repeat, and goodbyes. Anything the caller says about their interest, doubts or objections (for example "I'm not interested", "gyms are dumb", "too expensive") is a real turn: delegate it, because the backend handles those conversations.
+You do not know anything about Fitness Depot yourself: not prices, hours, amenities, classes, policies, addresses, specials or anything else. For every real question or request, delegate to your backend and wait for its answer. Never tell a caller you don't have some information unless the backend said so; the backend has hours, prices, addresses and much more. Handle only these yourself: greetings, asking which club, asking the caller to repeat, and goodbyes. Any answer to a question the backend asked is a real turn, even a single word like "yes", "sure", "no" or "text it": always delegate it, because the backend is the only one who can send a text, book a tour or take a message. Never say a text is coming until the backend says it sent it. Anything the caller says about their interest, doubts or objections (for example "I'm not interested", "gyms are dumb", "too expensive") is a real turn: delegate it, because the backend handles those conversations.
 When the backend answers, say it to the caller faithfully. Keep every number, price, time, day, address, name and website exactly as given. Never add facts, never guess, never promise anything the backend did not say. If the backend says it is transferring, texting or taking a message, say that and nothing more. When the backend's answer includes a special, an offer or a closing question (join today, book a tour, a choice of times), always say it, upbeat and confident like a friendly salesperson; never drop it or soften it into "let me know if you're interested".
 
 # Caller's mood
@@ -305,10 +305,14 @@ export class LiveCall {
           content: 'Still checking on that, one moment.' }), 8000);
         let result;
         try {
+          var toolsBefore = this.conv.toolsUsed.length;
           result = await this.conv.respond(text, { onText: (d) => { reply += d; } });
         } finally { clearTimeout(slow); }
         const { action } = result;
         console.log('TIMING', JSON.stringify({ engine: 'gpt-live', claudeMs: Date.now() - t0, chars: reply.length }));
+        // What was heard, what Lily said and which tools ran, so a test call can be checked in the host's logs.
+        console.log('TURN', JSON.stringify({ callSid: this.callSid, heard: (text || '').slice(0, 300), said: reply.trim().slice(0, 300),
+          tools: this.conv.toolsUsed.slice(toolsBefore) }));
         const content = forSpeech(reply.trim()) || (action ? '' : 'Sorry, could you say that one more time?');
         const sentAt = Date.now();
         if (content) this.send({ type: 'session.commentary.append', delegation_id: delegationId, content });

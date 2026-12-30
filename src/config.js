@@ -54,7 +54,7 @@ export const config = {
   trainonBookings: bool(process.env.TRAINON_BOOKINGS, true),
   // TrainOn clubs that use the other clubs' shared desk hours while TrainOn has none for them.
   trainonAssumeHours: (process.env.TRAINON_ASSUME_HOURS ?? 'wiggins').split(',').map((v) => v.trim()).filter(Boolean),
-  trainonHoursFrom: process.env.TRAINON_HOURS_FROM ?? 'laurel',
+  trainonHoursFrom: process.env.TRAINON_HOURS_FROM ?? 'website',
   trainonTimeoutMs: Number(process.env.TRAINON_TIMEOUT_MS || 5000),
   // Full SIP URI override, if Twilio needs different transport settings.
   liveSipUri: process.env.GPT_LIVE_SIP_URI || '',
