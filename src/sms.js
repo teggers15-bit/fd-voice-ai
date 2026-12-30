@@ -33,6 +33,7 @@ export function linkText(kind, clubId) {
     join: `${where}: join online here ${clubPage} . Questions? Call (601) 345-3344. Reply STOP to opt out.`,
     tour: `${where}: book a tour here https://fdgyms.com/book-tour . Or stop by during staffed hours. Reply STOP to opt out.`,
     club_info: `${where}: hours, amenities and memberships ${clubPage} . Reply STOP to opt out.`,
+    pay: `Fitness Depot: pay a past-due balance or update your card here https://app.fdgyms.com (open it on your phone). Log in to the Fitness Depot Gym app with your phone number or email, then pay the open invoice, or update your card under Profile, Payment Methods. Reply STOP to opt out.`,
     minor_waiver: `Fitness Depot minor waiver: https://fdgyms.com/minor-waiver . Reply STOP to opt out.`,
   };
   return texts[kind];
