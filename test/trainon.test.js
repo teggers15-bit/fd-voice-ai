@@ -82,6 +82,7 @@ test('a TrainOn club with no desk hours keeps its website desk hours, and gets t
   assert.deepEqual(knowledge.clubs.wiggins.staffedHours.mon, ['06:00', '21:00']);
   assert.deepEqual(knowledge.clubs.wiggins.staffedHours.fri, ['06:00', '17:00']);
   assert.match(knowledge.clubs.wiggins.staffedHoursText, /Friday 6 AM to 5 PM/);
+  assert.match(knowledge.clubs.laurel.staffedHoursText, /Friday 6 AM to 5 PM/);
   assert.deepEqual(knowledge.clubs.wiggins.staffedHours.sat, ['08:00', '14:00']);
   const line = tr.assumedTourSlots('wiggins', '2027-12-27', new Date('2026-12-29T12:00:00Z'));
   assert.match(line, /6:00 AM \[start_time 2027-12-27T06:00\]/);

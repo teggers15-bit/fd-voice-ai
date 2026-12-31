@@ -32,7 +32,7 @@ To change an answer, edit these files and redeploy. Never add anything that isn'
 ### Gaps to close before go-live (ask Paul or Miranda)
 
 - **Transfer contacts.** `transferNumbers` is empty for every club, so every handoff becomes a message until those numbers are filled in. Use the format +16015551234. Numbers are tried in the order listed.
-- **Hours.** The manual marks the extensions as "needs review". Tyler confirmed Wiggins on Dec 31, 2026: Mon-Thu 6 to 9, Fri 6 to 5, Sat 8 to 2, Sun 1 to 5 (same as fdgyms.com). The October manual's 8 AM Friday is wrong. Check the other clubs against fdgyms.com.
+- **Hours.** The manual marks the extensions as "needs review". Tyler confirmed Wiggins on Dec 31, 2026: Mon-Thu 6 to 9, Fri 6 to 5, Sat 8 to 2, Sun 1 to 5 (same as fdgyms.com). The October manual's 8 AM Friday is wrong. Tyler also confirmed Laurel opens at 6 AM on Fridays. Check the other clubs against fdgyms.com.
 - **Door entry.** The July FAQ said Picayune and Columbia use the old barcode app and Meridian and McComb use fingerprint. Picayune has since moved to TrainOn, so this needs confirming.
 - **Childcare.** Columbia, Picayune and McComb have it, but there's no source for its hours or age range, so the assistant won't give them.
 - **Pickleball.** There's no source for which clubs have courts.
