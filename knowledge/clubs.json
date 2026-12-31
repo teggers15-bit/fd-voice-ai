@@ -32,13 +32,13 @@
       "name": "Wiggins",
       "address": "1131 W Central Ave., Wiggins, MS 39577",
       "extension": "7",
-      "staffedHours": { "mon": ["06:00", "21:00"], "tue": ["06:00", "21:00"], "wed": ["06:00", "21:00"], "thu": ["06:00", "21:00"], "fri": ["08:00", "17:00"], "sat": ["08:00", "14:00"], "sun": ["13:00", "17:00"] },
-      "staffedHoursText": "Monday through Thursday 6 AM to 9 PM, Friday 8 AM to 5 PM, Saturday 8 AM to 2 PM, Sunday 1 to 5 PM",
+      "staffedHours": { "mon": ["06:00", "21:00"], "tue": ["06:00", "21:00"], "wed": ["06:00", "21:00"], "thu": ["06:00", "21:00"], "fri": ["06:00", "17:00"], "sat": ["08:00", "14:00"], "sun": ["13:00", "17:00"] },
+      "staffedHoursText": "Monday through Thursday 6 AM to 9 PM, Friday 6 AM to 5 PM, Saturday 8 AM to 2 PM, Sunday 1 to 5 PM",
       "entry": "Fitness Depot Gym app (white background); door access in the app (see Getting into the club after joining)",
       "classes": false,
       "childcare": false,
       "transferNumbers": ["+16017659715"],
-      "notes": ["GAP: Miranda's July FAQ says Wiggins Friday is 6 AM to 5 PM; the Oct manual says 8 AM to 5 PM. Using the manual. Confirm."]
+      "notes": []
     },
     "picayune": {
       "name": "Picayune",
